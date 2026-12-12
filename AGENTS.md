@@ -19,10 +19,11 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 
 ## Where things live
 
-| Module        | Put here                                                                      |
-|---------------|-------------------------------------------------------------------------------|
-| `build-logic` | Convention plugins (application, library, compose, jvm.library, android.lint) |
-| `:app`        | `MainActivity`, window theme                                                  |
+| Module               | Put here                                                                      |
+|----------------------|-------------------------------------------------------------------------------|
+| `build-logic`        | Convention plugins (application, library, compose, jvm.library, android.lint) |
+| `:app`               | `MainActivity`, window theme                                                  |
+| `:core:designsystem` | Tokens in `theme/`, `AppTheme`                                                |
 
 ## Tech stack
 
@@ -32,6 +33,13 @@ Use what is already here:
 - Spotless with ktlint, detekt with compose-rules, Android Lint
 
 Every version lives in `gradle/libs.versions.toml`, none in a build file.
+
+## UI
+
+`:core:designsystem` is the source of truth for the UI. Build every screen from its components and
+read tokens only through `AppTheme`. Never invent a component, colour, size, spacing or layout. If a
+screen needs something the design system does not have, stop and tell us what is missing; we decide
+how to proceed.
 
 ## Definition of done
 
