@@ -30,6 +30,6 @@ sealed interface ChatItem {
 
 /** What the user can do on the chat screen. */
 sealed interface ChatAction {
-    /** Sends [text], picked from a suggestion chip. */
+    /** Sends [text], typed or picked from a suggestion chip. */
     data class OnSend(val text: String) : ChatAction
 }

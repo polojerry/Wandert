@@ -12,6 +12,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,7 +36,7 @@ fun ChatRoot(viewModel: ChatViewModel = viewModel()) {
 }
 
 /**
- * The one screen: app bar with the logo, the chat column, then the suggestion chips.
+ * The one screen: app bar with the logo, the chat column, then suggestion chips and the input row.
  *
  * @param state Everything the chat shows.
  * @param onAction Called with what the user did.
@@ -44,6 +47,8 @@ fun ChatScreen(
     onAction: (ChatAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The draft only matters to the field, so it lives here and survives rotation, not in the ViewModel.
+    var text by rememberSaveable { mutableStateOf("") }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = AppTheme.colors.background,
@@ -64,6 +69,12 @@ fun ChatScreen(
             )
             InputBar(
                 suggestions = state.suggestions,
+                text = text,
+                onTextChange = { text = it },
+                onSend = {
+                    onAction(ChatAction.OnSend(text))
+                    text = ""
+                },
                 onSuggestionClick = { onAction(ChatAction.OnSend(it)) },
             )
         }
