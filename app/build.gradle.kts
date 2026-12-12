@@ -15,4 +15,5 @@ android {
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(projects.core.designsystem)
+    implementation(projects.feature.chat.presentation)
 }
