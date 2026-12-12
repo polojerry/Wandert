@@ -23,7 +23,7 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 |----------------------|-------------------------------------------------------------------------------|
 | `build-logic`        | Convention plugins (application, library, compose, jvm.library, android.lint) |
 | `:app`               | `MainActivity`, window theme                                                  |
-| `:core:designsystem` | Tokens in `theme/`, `AppTheme`                                                |
+| `:core:designsystem` | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/` |
 
 ## Tech stack
 
