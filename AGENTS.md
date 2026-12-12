@@ -4,8 +4,8 @@
 
 **Wandert** is an Android demo app, not a product, that suggests day hikes around Vienna. It uses
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
-trusted components. So far it shows a chat: tap a suggestion and it appears as your message; no
-agent answers yet.
+trusted components. So far it shows a chat: type a message or tap a suggestion and it appears as
+your message; no agent answers yet.
 
 ## Build
 

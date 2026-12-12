@@ -3,10 +3,15 @@ package com.wandert.feature.chat.presentation
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,6 +21,7 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ChatScreenTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val actions = mutableListOf<ChatAction>()
 
     private fun ComposeUiTest.show(state: ChatState = ChatState(suggestions = listOf(SUGGESTION))) =
@@ -31,6 +37,17 @@ class ChatScreenTest {
             show()
             onNodeWithText(SUGGESTION).performClick()
             assertEquals(listOf(ChatAction.OnSend(SUGGESTION)), actions)
+        }
+
+    @Test
+    fun send_sendsTheDraftAndEmptiesTheField() =
+        runComposeUiTest {
+            show()
+            onNode(hasSetTextAction()).performTextInput("Kahlenberg")
+            onNodeWithContentDescription(context.getString(R.string.send)).performClick()
+
+            assertEquals(listOf(ChatAction.OnSend("Kahlenberg")), actions)
+            onNode(hasSetTextAction() and hasText("Kahlenberg")).assertDoesNotExist()
         }
 
     @Test
