@@ -1,11 +1,15 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
@@ -16,13 +20,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wandert.core.designsystem.component.illustration.AppContourBackdrop
 import com.wandert.core.designsystem.component.logo.AppLogo
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
 import com.wandert.core.designsystem.theme.preview.ThemePreviews
 import com.wandert.feature.chat.presentation.components.ChatItems
+import com.wandert.feature.chat.presentation.components.EmptyChat
 import com.wandert.feature.chat.presentation.components.InputBar
 
 /** Connects [ChatScreen] to its ViewModel. */
@@ -49,46 +56,55 @@ fun ChatScreen(
 ) {
     // The draft only matters to the field, so it lives here and survives rotation, not in the ViewModel.
     var text by rememberSaveable { mutableStateOf("") }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = AppTheme.colors.background,
-        contentColor = AppTheme.colors.onBackground,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = { ChatTopBar() },
-    ) { inner ->
-        Column(
-            modifier = Modifier
-                .padding(inner)
-                .fillMaxSize(),
-        ) {
-            ChatItems(
-                items = state.items,
+    // The contour lines sit behind the app bar, so the bar and the scaffold are see-through.
+    Box(modifier.fillMaxSize().background(AppTheme.colors.background)) {
+        AppContourBackdrop(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentColor = AppTheme.colors.onBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            topBar = { ChatTopBar() },
+        ) { inner ->
+            Column(
                 modifier = Modifier
+                    .padding(inner)
+                    .fillMaxSize(),
+            ) {
+                val chatModifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-            )
-            InputBar(
-                suggestions = state.suggestions,
-                text = text,
-                onTextChange = { text = it },
-                onSend = {
-                    onAction(ChatAction.OnSend(text))
-                    text = ""
-                },
-                onSuggestionClick = { onAction(ChatAction.OnSend(it)) },
-            )
+                    .fillMaxWidth()
+                if (state.items.isEmpty()) {
+                    EmptyChat(chatModifier)
+                } else {
+                    ChatItems(
+                        items = state.items,
+                        modifier = chatModifier,
+                    )
+                }
+                InputBar(
+                    suggestions = state.suggestions,
+                    text = text,
+                    onTextChange = { text = it },
+                    onSend = {
+                        onAction(ChatAction.OnSend(text))
+                        text = ""
+                    },
+                    onSuggestionClick = { onAction(ChatAction.OnSend(it)) },
+                )
+            }
         }
     }
 }
 
-/** The logo. */
+/** The logo, over the contour lines. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatTopBar(modifier: Modifier = Modifier) {
     TopAppBar(
         title = { AppLogo() },
         modifier = modifier,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = AppTheme.colors.background),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     )
 }
 

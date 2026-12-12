@@ -2,4 +2,7 @@
 <resources>
     <string name="input_hint">&gt; ask about a hike</string>
     <string name="send">Send</string>
+    <string name="empty_title">Where to today?</string>
+    <string name="empty_body">Tell me how long, how far and who\u2019s coming. I\u2019ll find a day hike around Vienna.</string>
+    <string name="empty_illustration">Contour map with a dashed trail leading to a summit</string>
 </resources>

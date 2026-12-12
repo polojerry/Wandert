@@ -1,5 +1,7 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -8,8 +10,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
@@ -29,6 +33,23 @@ class ChatScreenTest {
             WandertTheme {
                 ChatScreen(state = state, onAction = { actions += it })
             }
+        }
+
+    @Test
+    fun emptyChat_showsTheInvitation() =
+        runComposeUiTest {
+            show()
+            onNodeWithText(context.getString(R.string.empty_title)).assertIsDisplayed()
+        }
+
+    @Test
+    fun emptyChat_scrollsToItsTextWhenShort() =
+        runComposeUiTest {
+            // As short as a phone in landscape: the picture alone is taller than the room it gets.
+            setContent {
+                WandertTheme { ChatScreen(state = ChatState(), onAction = {}, modifier = Modifier.height(360.dp)) }
+            }
+            onNodeWithText(context.getString(R.string.empty_body)).performScrollTo().assertIsDisplayed()
         }
 
     @Test
@@ -55,6 +76,7 @@ class ChatScreenTest {
         runComposeUiTest {
             show(ChatState(items = listOf(ChatItem.User("1", "Easy hike, please"))))
             onNodeWithText("Easy hike, please").assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.empty_title)).assertDoesNotExist()
         }
 
     private companion object {

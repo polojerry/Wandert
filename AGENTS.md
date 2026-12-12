@@ -4,8 +4,9 @@
 
 **Wandert** is an Android demo app, not a product, that suggests day hikes around Vienna. It uses
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
-trusted components. So far it shows a chat: type a message or tap a suggestion and it appears as
-your message; no agent answers yet.
+trusted components. So far it shows a chat: an empty chat invites you with a trail picture and
+"Where to today?"; type a message or tap a suggestion and it appears as your message; no agent
+answers yet.
 
 ## Build
 
@@ -20,13 +21,13 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 
 ## Where things live
 
-| Module                       | Put here                                                                      |
-|------------------------------|-------------------------------------------------------------------------------|
-| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint) |
-| `:app`                       | `MainActivity`, window theme                                                  |
-| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/` |
-| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS`          |
-| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows in `components/`         |
+| Module                       | Put here                                                                              |
+|------------------------------|---------------------------------------------------------------------------------------|
+| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)         |
+| `:app`                       | `MainActivity`, window theme                                                          |
+| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`         |
+| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS`                  |
+| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/` |
 
 ## Tech stack
 
