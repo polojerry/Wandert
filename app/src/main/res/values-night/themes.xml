@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night `background`, so the splash matches the dark Compose theme. -->
+    <style name="Theme.Wandert" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0F1513</item>
+    </style>
+</resources>
