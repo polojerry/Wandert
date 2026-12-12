@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window and the API 31+ splash use this before Compose draws; background = Day `background`. -->
+    <style name="Theme.Wandert" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF5F7F4</item>
+    </style>
+</resources>

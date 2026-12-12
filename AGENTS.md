@@ -4,7 +4,46 @@
 
 **Wandert** is an Android demo app, not a product, that suggests day hikes around Vienna. It uses
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
-trusted components. So far the repository holds only the Gradle wrapper.
+trusted components. So far it opens one screen with its name.
+
+## Build
+
+```bash
+./gradlew :app:assembleDebug testDebugUnitTest   # build and unit tests
+./gradlew spotlessCheck detekt lint              # formatting, static analysis, Android Lint
+ANDROID_SERIAL=<device> ./gradlew connectedDebugAndroidTest   # UI tests
+ANDROID_SERIAL=<device> ./gradlew :app:installDebug
+```
+
+CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
+
+## Where things live
+
+| Module        | Put here                                                                      |
+|---------------|-------------------------------------------------------------------------------|
+| `build-logic` | Convention plugins (application, library, compose, jvm.library, android.lint) |
+| `:app`        | `MainActivity`, window theme                                                  |
+
+## Tech stack
+
+Use what is already here:
+
+- Kotlin, Jetpack Compose, Material 3 (Compose BOM)
+- Spotless with ktlint, detekt with compose-rules, Android Lint
+
+Every version lives in `gradle/libs.versions.toml`, none in a build file.
+
+## Definition of done
+
+A change is done only when all of these pass:
+
+1. The build: `./gradlew :app:assembleDebug`
+2. Unit tests: `./gradlew testDebugUnitTest`
+3. Formatting, static analysis and lint: `./gradlew spotlessCheck detekt lint`
+4. UI tests on a device: `ANDROID_SERIAL=<device> ./gradlew connectedDebugAndroidTest`
+
+New behaviour brings its own tests. A UI change also brings a device screenshot. Lint has no
+baselines: fix a finding, or suppress it in place with a one-line reason.
 
 ## Assumptions
 

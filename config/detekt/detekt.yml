@@ -1,0 +1,132 @@
+# Overrides only. Everything not listed here comes from detekt's bundled defaults
+# via `buildUponDefaultConfig = true` in build-logic's Detekt.kt.
+#
+# Note: list-valued properties REPLACE the default list rather than merging with
+# it, so any list below repeats the defaults it means to keep.
+
+complexity:
+  CyclomaticComplexMethod:
+    # An `onIntent` whose whole body is one exhaustive `when` over a sealed intent is a dispatch
+    # table rather than a decision: every branch hands straight off to a named function, and the
+    # compiler is what guarantees they are all there. Counting each branch as a path measures how
+    # many things a screen can be asked to do, which is not what this rule is for. The threshold
+    # itself is left at detekt's default, so a method that genuinely branches is still caught.
+    ignoreSingleWhenExpression: true
+  LongParameterList:
+    functionThreshold: 10
+    constructorThreshold: 10
+    # A design-system component takes its slots, labels and callbacks as parameters, the same way
+    # Material's own components do; grouping them into a holder class would only hide the API.
+    ignoreAnnotated: [ 'Composable' ]
+  TooManyFunctions:
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+    thresholdInInterfaces: 20
+    thresholdInObjects: 20
+    thresholdInEnums: 20
+    # Private helpers (a component's private parts) are how a long function gets split up;
+    # counting them punishes exactly that.
+    ignorePrivate: true
+
+performance:
+  SpreadOperator:
+    # Passing format args to stringResource/getString (UiText) has no spread-free form in Kotlin,
+    # and copying an array of a few format args costs nothing that matters.
+    active: false
+
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase by convention (matches the ktlint rule in .editorconfig).
+    ignoreAnnotated: [ 'Composable' ]
+  MatchingDeclarationName:
+    active: false
+
+style:
+  MagicNumber:
+    # Theme files declare color/typography design tokens as literals by nature.
+    excludes: [ '**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/commonTest/**',
+                '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**',
+                '**/androidHostTest/**', '**/jsTest/**', '**/iosTest/**', '**/*.kts',
+                '**/theme/**',
+      # Previews draw sample data; the numbers are the sample.
+                '**/*Previews.kt', '**/preview/**'
+    ]
+    # Previews sit beside their component and pass sample values.
+    ignoreAnnotated: [ 'Preview', 'ThemePreviews' ]
+  UnusedPrivateMember:
+    # @Preview composables are entry points invoked by tooling, not dead code. The multipreview
+    # annotations are listed by name because detekt matches what is written on the declaration and
+    # does not follow them back to the @Preview they are built from.
+    ignoreAnnotated: [ 'Preview', 'PreviewLightDark', 'PreviewScreenSizes', 'PreviewFontScale',
+                       'PreviewDynamicColors', 'ThemePreviews'
+    ]
+
+# Compose rules (io.nlopez.compose.rules). https://mrmans0n.github.io/compose-rules/rules/
+Compose:
+  ComposableAnnotationNaming:
+    active: true
+  ComposableNaming:
+    active: true
+  ComposableParamOrder:
+    active: true
+  CompositionLocalAllowlist:
+    active: true
+    # The theme's own locals are the point of a design system; any other local needs a reason.
+    allowedCompositionLocals: LocalSpacing,LocalSemanticSpacing,LocalTopoColors
+  CompositionLocalNaming:
+    active: true
+  ContentEmitterReturningValues:
+    active: true
+  ContentTrailingLambda:
+    active: true
+  DefaultsVisibility:
+    # Defaults objects are internal on purpose: other modules get only what they need (see the
+    # design-system skill), even when the component itself is public.
+    active: false
+  LambdaParameterEventTrailing:
+    active: false
+  LambdaParameterInRestartableEffect:
+    active: true
+  Material2:
+    active: true
+  ModifierClickableOrder:
+    active: true
+  ModifierComposed:
+    active: true
+  ModifierMissing:
+    active: true
+  ModifierNaming:
+    active: true
+  ModifierNotUsedAtRoot:
+    active: true
+  ModifierReused:
+    active: true
+  ModifierWithoutDefault:
+    active: true
+  MultipleEmitters:
+    active: true
+  MutableParams:
+    active: true
+  MutableStateAutoboxing:
+    active: true
+  MutableStateParam:
+    active: true
+  ParameterNaming:
+    active: true
+  PreviewAnnotationNaming:
+    # ThemePreviews is the project's named multipreview (design-system skill).
+    active: false
+  PreviewNaming:
+    active: false
+  PreviewPublic:
+    active: true
+  RememberMissing:
+    active: true
+  RememberContentMissing:
+    active: true
+  UnstableCollections:
+    active: false
+  ViewModelForwarding:
+    active: true
+  ViewModelInjection:
+    active: true
