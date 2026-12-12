@@ -21,19 +21,21 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 
 ## Where things live
 
-| Module                       | Put here                                                                              |
-|------------------------------|---------------------------------------------------------------------------------------|
-| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)         |
-| `:app`                       | `MainActivity`, window theme                                                          |
-| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`         |
-| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS`                  |
-| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/` |
+| Module                       | Put here                                                                                                                 |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                            |
+| `:app`                       | `MainActivity`, `WandertApp` (starts Koin with every module), window theme                                               |
+| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                            |
+| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS`                                                     |
+| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/`; `chatPresentationModule` in `di/` |
 
 ## Tech stack
 
 Use what is already here:
 
 - Kotlin, Jetpack Compose, Material 3 (Compose BOM)
+- Koin: one module per layer in its `di/`, assembled in `WandertApp`; screens get their ViewModel
+  with `koinViewModel()`
 - Spotless with ktlint, detekt with compose-rules, Android Lint
 
 Every version lives in `gradle/libs.versions.toml`, none in a build file.

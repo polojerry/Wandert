@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wandert.core.designsystem.component.illustration.AppContourBackdrop
 import com.wandert.core.designsystem.component.logo.AppLogo
 import com.wandert.core.designsystem.theme.AppTheme
@@ -31,10 +30,11 @@ import com.wandert.core.designsystem.theme.preview.ThemePreviews
 import com.wandert.feature.chat.presentation.components.ChatItems
 import com.wandert.feature.chat.presentation.components.EmptyChat
 import com.wandert.feature.chat.presentation.components.InputBar
+import org.koin.androidx.compose.koinViewModel
 
-/** Connects [ChatScreen] to its ViewModel. */
+/** Connects [ChatScreen] to its ViewModel, from Koin by default. */
 @Composable
-fun ChatRoot(viewModel: ChatViewModel = viewModel()) {
+fun ChatRoot(viewModel: ChatViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ChatScreen(
         state = state,

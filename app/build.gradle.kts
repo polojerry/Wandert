@@ -14,6 +14,8 @@ android {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
     implementation(projects.core.designsystem)
     implementation(projects.feature.chat.presentation)
 }
