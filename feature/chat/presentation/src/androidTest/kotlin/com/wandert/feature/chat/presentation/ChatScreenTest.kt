@@ -79,6 +79,21 @@ class ChatScreenTest {
             onNodeWithText(context.getString(R.string.empty_title)).assertDoesNotExist()
         }
 
+    @Test
+    fun thinking_showsTheThinkingRow() =
+        runComposeUiTest {
+            show(ChatState(items = listOf(ChatItem.User("1", "Easy hike")), isThinking = true))
+            onNodeWithText(context.getString(R.string.thinking)).assertIsDisplayed()
+        }
+
+    @Test
+    fun agentReply_showsItsTextAndTheFallback() =
+        runComposeUiTest {
+            show(ChatState(items = listOf(ChatItem.AgentText("1", "Try Kahlenberg."), ChatItem.Unavailable("2"))))
+            onNodeWithText("Try Kahlenberg.").assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.agent_unavailable)).assertIsDisplayed()
+        }
+
     private companion object {
         const val SUGGESTION = "Easy 2-hour hike"
     }

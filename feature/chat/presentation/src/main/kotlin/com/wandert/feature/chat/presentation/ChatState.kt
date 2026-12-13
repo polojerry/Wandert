@@ -7,16 +7,18 @@ import androidx.compose.runtime.Stable
  *
  * @property items The chat, oldest first.
  * @property suggestions Example requests shown as chips, in display order.
+ * @property isThinking The agent is working on a reply that hasn't started to show yet.
  */
 @Stable
 data class ChatState(
     val items: List<ChatItem> = emptyList(),
     val suggestions: List<String> = emptyList(),
+    val isThinking: Boolean = false,
 )
 
 /** One row of the chat. */
 sealed interface ChatItem {
-    /** Keys the row in the list: a random UUID. */
+    /** A random UUID. Keys the row in the list and lets a reply replace its own row. */
     val id: String
 
     /**
@@ -26,6 +28,12 @@ sealed interface ChatItem {
      * @property text The message, trimmed.
      */
     data class User(override val id: String, val text: String) : ChatItem
+
+    /** The agent's reply as plain text, growing while it streams in. */
+    data class AgentText(override val id: String, val text: String) : ChatItem
+
+    /** The agent couldn't answer: no connection, no Firebase setup, a timeout, or an empty reply. */
+    data class Unavailable(override val id: String) : ChatItem
 }
 
 /** What the user can do on the chat screen. */
