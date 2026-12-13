@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.google.services) apply false
 }
 
 // The root project formats only what no module owns: its own Gradle files and build-logic,

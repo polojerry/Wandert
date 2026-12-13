@@ -5,8 +5,7 @@
 **Wandert** is an Android demo app, not a product, that suggests day hikes around Vienna. It uses
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
 trusted components. So far it shows a chat: an empty chat invites you with a trail picture and
-"Where to today?"; type a message or tap a suggestion and it appears as your message; no agent
-answers yet.
+"Where to today?"; type a message or tap a suggestion, and Gemini answers in plain text.
 
 ## Build
 
@@ -24,16 +23,22 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 | Module                       | Put here                                                                                                                 |
 |------------------------------|--------------------------------------------------------------------------------------------------------------------------|
 | `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                            |
-| `:app`                       | `MainActivity`, `WandertApp` (starts Koin with every module), window theme                                               |
+| `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module), `wandertModule` in `di/`, window theme            |
 | `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                            |
-| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS`                                                     |
+| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                   |
+| `:feature:chat:data`         | The agent: `ChatSession` and `GeminiModel`, the only Firebase code                                                       |
 | `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/`; `chatPresentationModule` in `di/` |
+
+The agent needs `app/google-services.json` (gitignored, each developer's own). Without it the app
+builds, and every reply is "Agent unavailable". A debug install answers only once its App Check
+debug token (logcat, `DebugAppCheckProvider`) is registered in Firebase.
 
 ## Tech stack
 
 Use what is already here:
 
-- Kotlin, Jetpack Compose, Material 3 (Compose BOM)
+- Kotlin, Jetpack Compose, Material 3 (Compose BOM), coroutines and Flow
+- Firebase AI Logic (Gemini) and App Check, only in `:feature:chat:data` and `:app`
 - Koin: one module per layer in its `di/`, assembled in `WandertApp`; screens get their ViewModel
   with `koinViewModel()`
 - Spotless with ktlint, detekt with compose-rules, Android Lint

@@ -74,11 +74,12 @@ fun ChatScreen(
                 val chatModifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                if (state.items.isEmpty()) {
+                if (state.items.isEmpty() && !state.isThinking) {
                     EmptyChat(chatModifier)
                 } else {
                     ChatItems(
                         items = state.items,
+                        isThinking = state.isThinking,
                         modifier = chatModifier,
                     )
                 }
