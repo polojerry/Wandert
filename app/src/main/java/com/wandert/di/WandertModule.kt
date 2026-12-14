@@ -1,14 +1,24 @@
 package com.wandert.di
 
+import com.wandert.core.a2ui.catalog.WANDERT_CATALOG_ID
+import com.wandert.core.a2ui.catalog.wandertCatalogSchema
+import com.wandert.feature.chat.data.agent.A2uiAgent
 import com.wandert.feature.chat.data.agent.GeminiModel
-import com.wandert.feature.chat.data.agent.TEXT_AGENT_INSTRUCTION
-import com.wandert.feature.chat.data.agent.TextAgent
+import com.wandert.feature.chat.data.agent.buildSystemInstruction
 import com.wandert.feature.chat.domain.AgentSource
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
+
+private val SystemInstruction = named("systemInstruction")
 
 /** The chat's agent, wired from the model it talks to. A factory, so every ViewModel gets its own conversation. */
 val wandertModule =
     module {
-        factory { GeminiModel(systemInstruction = TEXT_AGENT_INSTRUCTION) }
-        factory<AgentSource> { TextAgent(session = get<GeminiModel>()) }
+        single(SystemInstruction) {
+            val context = androidContext()
+            buildSystemInstruction(context.assets, wandertCatalogSchema(context))
+        }
+        factory { GeminiModel(systemInstruction = get(SystemInstruction)) }
+        factory<AgentSource> { A2uiAgent(session = get<GeminiModel>(), catalogId = WANDERT_CATALOG_ID) }
     }

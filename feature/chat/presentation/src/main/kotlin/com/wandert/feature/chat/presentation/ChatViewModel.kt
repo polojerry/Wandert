@@ -1,27 +1,46 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.a2ui.model.processor.A2uiMessageParser
+import androidx.a2ui.model.processor.A2uiMessageProcessor
+import androidx.a2ui.model.processor.processInput
+import androidx.a2ui.model.protocol.A2uiCreateSurfaceMessage
+import androidx.a2ui.model.protocol.A2uiDeleteSurfaceMessage
+import androidx.a2ui.model.protocol.A2uiException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wandert.feature.chat.domain.AgentSource
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Holds the chat: sends what the user types to [agent] and shows the reply as it streams in.
+ * Holds the chat: sends what the user types to [agent] and turns the A2UI messages of its reply into surfaces.
  *
  * @param agent The model the chat talks to.
+ * @param processor Turns messages into surfaces, using only components from its catalog.
+ * @param parser Reads one JSON line into a message for the processor.
  */
-class ChatViewModel(private val agent: AgentSource) : ViewModel() {
+class ChatViewModel(
+    private val agent: AgentSource,
+    private val processor: A2uiMessageProcessor,
+    private val parser: A2uiMessageParser<String>,
+) : ViewModel() {
     private val _state: MutableStateFlow<ChatState> = MutableStateFlow(ChatState(suggestions = SUGGESTIONS))
 
     /** Everything the chat screen shows. */
     val state = _state.asStateFlow()
+
+    /** The agent's surfaces alive right now. */
+    val surfaces = processor.activeSurfaces
+
+    init {
+        viewModelScope.launch(Dispatchers.Default) { processor.collectMessages() }
+    }
 
     /** Handles a message to send. */
     fun onAction(action: ChatAction) {
@@ -34,46 +53,49 @@ class ChatViewModel(private val agent: AgentSource) : ViewModel() {
         val message = text.trim()
         if (message.isEmpty()) return
 
-        updateItems { it + ChatItem.User(newId(), message) }
+        updateItems { it + ChatItem.User(UUID.randomUUID().toString(), message) }
         streamResponse(agent.sendMessage(message))
     }
 
-    /**
-     * Grows one row with the reply's chunks. Thinking ends at the first chunk, or when the reply ends.
-     * A failed, empty or blank reply ends as [ChatItem.Unavailable], even after some chunks showed.
-     */
+    /** Shows each message of the reply. Thinking ends at the first one, or when the reply ends. */
     private fun streamResponse(response: Flow<String>) {
-        val id = newId()
         _state.update { it.copy(isThinking = true) }
         viewModelScope.launch {
-            val reply = StringBuilder()
             try {
-                response
-                    // A failure drops the partial text.
-                    .catch { reply.clear() }
-                    .collect { chunk ->
-                        reply.append(chunk)
-                        showItem(ChatItem.AgentText(id, reply.toString()))
-                    }
-                if (reply.isBlank()) showItem(ChatItem.Unavailable(id))
+                response.collect { json ->
+                    _state.update { it.copy(isThinking = false) }
+                    showMessage(json)
+                }
             } finally {
                 _state.update { it.copy(isThinking = false) }
             }
         }
     }
 
-    /** Replaces the row with [item]'s id, or appends [item] if there is none yet. Ends thinking. */
-    private fun showItem(item: ChatItem) {
-        _state.update { state ->
-            val index = state.items.indexOfFirst { it.id == item.id }
-            val items = if (index < 0) state.items + item else state.items.toMutableList().apply { set(index, item) }
-            state.copy(items = items, isThinking = false)
+    /** Hands one A2UI message to the processor. A new surface adds a row to the chat and a deleted one removes it. */
+    private fun showMessage(json: String) {
+        val message = try {
+            parser.parse(json)
+        } catch (_: A2uiException) {
+            // Parses again, so the library reports the bad line exactly as it always does.
+            return processor.processInput(parser, json)
         }
+        when (message) {
+            // A repeated createSurface moves its row to the end.
+            is A2uiCreateSurfaceMessage -> {
+                val row = ChatItem.Agent(message.surfaceId)
+                updateItems { it - row + row }
+            }
+            is A2uiDeleteSurfaceMessage -> {
+                updateItems { it - ChatItem.Agent(message.surfaceId) }
+            }
+            else -> {
+                Unit
+            }
+        }
+        processor.processMessage(message)
     }
 
     private fun updateItems(change: (List<ChatItem>) -> List<ChatItem>) =
         _state.update { it.copy(items = change(it.items)) }
-
-    private fun newId() =
-        UUID.randomUUID().toString()
 }

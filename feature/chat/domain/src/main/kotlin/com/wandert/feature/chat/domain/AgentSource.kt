@@ -7,7 +7,10 @@ interface AgentSource {
     /**
      * Sends what the user typed and streams the reply.
      *
-     * @return The reply as plain text, in chunks as the model writes it. Fails if the agent can't answer.
+     * @return The reply as A2UI JSON messages, one per emission. Fails if the agent can't answer.
      */
     fun sendMessage(text: String): Flow<String>
 }
+
+/** Start of the surface id of every reply the model writes: `reply1`, `reply2`, … */
+const val REPLY_SURFACE_PREFIX = "reply"

@@ -27,6 +27,7 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "Wandert"
 include(":app")
+include(":core:a2ui")
 include(":core:designsystem")
 include(":feature:chat:data")
 include(":feature:chat:domain")

@@ -1,11 +1,13 @@
 package com.wandert.feature.chat.presentation.di
 
+import android.app.Application
 import com.wandert.feature.chat.domain.AgentSource
 import com.wandert.feature.chat.presentation.ChatViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
@@ -20,6 +22,7 @@ class ChatModuleTest {
     fun `the module builds the ChatViewModel from the app's bindings`() {
         val koin =
             koinApplication {
+                androidContext(Application())
                 modules(chatPresentationModule, module { factory<AgentSource> { agent } })
             }.koin
 

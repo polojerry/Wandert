@@ -7,7 +7,10 @@ android {
 }
 
 dependencies {
-    api(projects.feature.chat.domain) // TextAgent is an AgentSource
+    api(projects.feature.chat.domain) // A2uiAgent is an AgentSource
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.ai)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
