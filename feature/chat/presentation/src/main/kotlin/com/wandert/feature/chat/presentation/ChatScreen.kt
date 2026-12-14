@@ -1,5 +1,6 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.a2ui.model.processor.A2uiSurfaceModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +37,10 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun ChatRoot(viewModel: ChatViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val surfaces by viewModel.surfaces.collectAsStateWithLifecycle()
     ChatScreen(
         state = state,
+        surfaces = surfaces,
         onAction = viewModel::onAction,
     )
 }
@@ -46,11 +49,13 @@ fun ChatRoot(viewModel: ChatViewModel = koinViewModel()) {
  * The one screen: app bar with the logo, the chat column, then suggestion chips and the input row.
  *
  * @param state Everything the chat shows.
+ * @param surfaces The agent's surfaces alive right now, drawn in the agent rows.
  * @param onAction Called with what the user did.
  */
 @Composable
 fun ChatScreen(
     state: ChatState,
+    surfaces: List<A2uiSurfaceModel>,
     onAction: (ChatAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,6 +84,7 @@ fun ChatScreen(
                 } else {
                     ChatItems(
                         items = state.items,
+                        surfaces = surfaces,
                         isThinking = state.isThinking,
                         modifier = chatModifier,
                     )
@@ -115,6 +121,7 @@ private fun ChatScreenEmptyPreview() {
     WandertTheme {
         ChatScreen(
             state = ChatState(suggestions = previewSuggestions),
+            surfaces = emptyList(),
             onAction = {},
         )
     }
@@ -131,6 +138,7 @@ private fun ChatScreenPreview() {
                 ),
                 suggestions = previewSuggestions,
             ),
+            surfaces = emptyList(),
             onAction = {},
         )
     }

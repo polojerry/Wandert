@@ -1,15 +1,27 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.a2ui.compose.ui.A2uiCatalog
+import androidx.a2ui.compose.ui.A2uiMessageProcessor
+import androidx.a2ui.model.processor.A2uiMessageParser
+import androidx.a2ui.model.protocol.A2uiClientErrorMessage
+import androidx.a2ui.model.protocol.A2uiCreateSurfaceMessage
+import androidx.a2ui.model.protocol.A2uiDeleteSurfaceMessage
+import androidx.a2ui.model.protocol.A2uiException
+import com.wandert.core.a2ui.catalog.WANDERT_CATALOG_ID
 import com.wandert.feature.chat.domain.AgentSource
 import com.wandert.feature.chat.domain.SUGGESTIONS
-import java.io.IOException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +30,7 @@ import org.junit.Before
 import org.junit.Test
 
 class ChatViewModelTest {
-    /** Each sent message gets the next reply; the test feeds its chunks, then closes it. */
+    /** Each sent message gets the next reply; the test feeds its lines, then closes it. */
     private class FakeAgent : AgentSource {
         val sent = mutableListOf<String>()
         val replies = ArrayDeque<Channel<String>>()
@@ -33,23 +45,44 @@ class ChatViewModelTest {
     }
 
     private val agent = FakeAgent()
+
+    // An empty catalog under our id: enough to create surfaces, and needs no Android context.
+    private val processor = A2uiMessageProcessor(catalogs = listOf(A2uiCatalog(WANDERT_CATALOG_ID, emptyList())))
     private lateinit var viewModel: ChatViewModel
     private val state get() = viewModel.state.value
 
-    /** What each row shows, without its random id. */
+    /** What each row shows, without the user rows' random ids. */
     private val shown
         get() = state.items.map {
             when (it) {
                 is ChatItem.User -> "user: ${it.text}"
-                is ChatItem.AgentText -> "agent: ${it.text}"
-                is ChatItem.Unavailable -> "unavailable"
+                is ChatItem.Agent -> "surface: ${it.surfaceId}"
             }
         }
+
+    private fun create(id: String) =
+        "create $id"
+
+    private fun delete(id: String) =
+        "delete $id"
+
+    /**
+     * Reads the lines [create] and [delete] write. The library's parser can't run in JVM tests: it uses Android's
+     * JsonReader, which is only a stub there.
+     */
+    private val parser = A2uiMessageParser<String> { line ->
+        val (verb, id) = line.split(" ").takeIf { it.size == 2 } ?: listOf("", "")
+        when (verb) {
+            "create" -> A2uiCreateSurfaceMessage(id, WANDERT_CATALOG_ID)
+            "delete" -> A2uiDeleteSurfaceMessage(id)
+            else -> throw A2uiException.A2uiValidationException("Malformed JSON message", "/")
+        }
+    }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = ChatViewModel(agent)
+        viewModel = ChatViewModel(agent, processor, parser)
     }
 
     @After
@@ -81,71 +114,62 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `chunks stream into one row and thinking stops at the first one`() {
+    fun `createSurface adds a row and thinking stops at the first message`() {
         val reply = agent.nextReply()
         viewModel.onAction(ChatAction.OnSend("Easy hike"))
         assertTrue(state.isThinking)
 
-        reply.trySend("Try ")
-        assertFalse(state.isThinking)
-        reply.trySend("Kahlenberg.")
-        reply.close()
+        reply.trySend(create("reply1"))
 
-        assertEquals(listOf("user: Easy hike", "agent: Try Kahlenberg."), shown)
+        assertEquals(listOf("user: Easy hike", "surface: reply1"), shown)
         assertFalse(state.isThinking)
     }
 
     @Test
-    fun `a failure before any chunk shows the fallback and stops thinking`() {
-        agent.nextReply().close(IOException("offline"))
-        viewModel.onAction(ChatAction.OnSend("Easy hike"))
-
-        assertEquals(listOf("user: Easy hike", "unavailable"), shown)
-        assertFalse(state.isThinking)
-    }
-
-    @Test
-    fun `a failure mid-reply replaces the partial text with the fallback`() {
-        val reply = agent.nextReply()
-        viewModel.onAction(ChatAction.OnSend("Easy hike"))
-        reply.trySend("Try ")
-        reply.close(IOException("timeout"))
-
-        assertEquals(listOf("user: Easy hike", "unavailable"), shown)
-    }
-
-    @Test
-    fun `a blank reply shows the fallback`() {
+    fun `deleteSurface removes its row`() {
         agent.nextReply().apply {
-            trySend(" \n")
+            trySend(create("reply1"))
+            trySend(delete("reply1"))
             close()
         }
         viewModel.onAction(ChatAction.OnSend("Easy hike"))
 
-        assertEquals(listOf("user: Easy hike", "unavailable"), shown)
+        assertEquals(listOf("user: Easy hike"), shown)
+    }
+
+    @Test
+    fun `a repeated createSurface keeps one row`() {
+        agent.nextReply().apply {
+            trySend(create("reply1"))
+            trySend(create("reply1"))
+            close()
+        }
+        viewModel.onAction(ChatAction.OnSend("Easy hike"))
+
+        assertEquals(listOf("user: Easy hike", "surface: reply1"), shown)
+    }
+
+    @Test
+    fun `an empty reply stops thinking`() {
+        agent.nextReply().close()
+        viewModel.onAction(ChatAction.OnSend("Easy hike"))
+
         assertFalse(state.isThinking)
     }
 
     @Test
-    fun `a reply that finishes after a later message keeps its own row`() {
-        val slow = agent.nextReply()
-        agent.nextReply().apply {
-            trySend("fast answer")
-            close()
-        }
-        viewModel.onAction(ChatAction.OnSend("slow"))
-        viewModel.onAction(ChatAction.OnSend("fast"))
-        slow.trySend("slow answer")
-        slow.close()
+    fun `a line that isn't A2UI adds no row and is reported by the processor`() =
+        runBlocking {
+            val error = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeout(5_000) { processor.outboundEvents.first() }
+            }
+            agent.nextReply().apply {
+                trySend("not json")
+                close()
+            }
+            viewModel.onAction(ChatAction.OnSend("Easy hike"))
 
-        assertEquals(listOf("user: slow", "user: fast", "agent: fast answer", "agent: slow answer"), shown)
-        assertEquals(
-            "every row has its own id",
-            4,
-            state.items
-                .map { it.id }
-                .toSet()
-                .size,
-        )
-    }
+            assertEquals(listOf("user: Easy hike"), shown)
+            assertTrue(error.await() is A2uiClientErrorMessage)
+        }
 }

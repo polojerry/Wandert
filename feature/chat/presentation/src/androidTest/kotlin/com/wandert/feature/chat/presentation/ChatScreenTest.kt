@@ -21,7 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The chat screen on its own: fake state in, the actions it sends out. */
+/** The chat screen on its own: fake state in, the actions it sends out. Agent surfaces are the catalog test's job. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ChatScreenTest {
@@ -31,7 +31,7 @@ class ChatScreenTest {
     private fun ComposeUiTest.show(state: ChatState = ChatState(suggestions = listOf(SUGGESTION))) =
         setContent {
             WandertTheme {
-                ChatScreen(state = state, onAction = { actions += it })
+                ChatScreen(state = state, surfaces = emptyList(), onAction = { actions += it })
             }
         }
 
@@ -47,7 +47,14 @@ class ChatScreenTest {
         runComposeUiTest {
             // As short as a phone in landscape: the picture alone is taller than the room it gets.
             setContent {
-                WandertTheme { ChatScreen(state = ChatState(), onAction = {}, modifier = Modifier.height(360.dp)) }
+                WandertTheme {
+                    ChatScreen(
+                        state = ChatState(),
+                        surfaces = emptyList(),
+                        onAction = {},
+                        modifier = Modifier.height(360.dp),
+                    )
+                }
             }
             onNodeWithText(context.getString(R.string.empty_body)).performScrollTo().assertIsDisplayed()
         }
@@ -84,14 +91,6 @@ class ChatScreenTest {
         runComposeUiTest {
             show(ChatState(items = listOf(ChatItem.User("1", "Easy hike")), isThinking = true))
             onNodeWithText(context.getString(R.string.thinking)).assertIsDisplayed()
-        }
-
-    @Test
-    fun agentReply_showsItsTextAndTheFallback() =
-        runComposeUiTest {
-            show(ChatState(items = listOf(ChatItem.AgentText("1", "Try Kahlenberg."), ChatItem.Unavailable("2"))))
-            onNodeWithText("Try Kahlenberg.").assertIsDisplayed()
-            onNodeWithText(context.getString(R.string.agent_unavailable)).assertIsDisplayed()
         }
 
     private companion object {

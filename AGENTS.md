@@ -5,7 +5,7 @@
 **Wandert** is an Android demo app, not a product, that suggests day hikes around Vienna. It uses
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
 trusted components. So far it shows a chat: an empty chat invites you with a trail picture and
-"Where to today?"; type a message or tap a suggestion, and Gemini answers in plain text.
+"Where to today?"; type a message or tap a suggestion, and Gemini answers with native A2UI cards and text.
 
 ## Build
 
@@ -20,14 +20,15 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 
 ## Where things live
 
-| Module                       | Put here                                                                                                                 |
-|------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                            |
-| `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module), `wandertModule` in `di/`, window theme            |
-| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                            |
-| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                   |
-| `:feature:chat:data`         | The agent: `ChatSession` and `GeminiModel`, the only Firebase code                                                       |
-| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/`; `chatPresentationModule` in `di/` |
+| Module                       | Put here                                                                                                                         |
+|------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                                    |
+| `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module), `wandertModule` in `di/`, window theme                    |
+| `:core:a2ui`                 | `wandertCatalog`, the Basic Catalog under our own `WANDERT_CATALOG_ID`, and its JSON schema for the model                        |
+| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                                    |
+| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                           |
+| `:feature:chat:data`         | The agent: `A2uiAgent` (stream → A2UI messages, `reply<n>`), prompts in `assets/prompts/`; `GeminiModel`, the only Firebase code |
+| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/`; `chatPresentationModule` in `di/`         |
 
 The agent needs `app/google-services.json` (gitignored, each developer's own). Without it the app
 builds, and every reply is "Agent unavailable". A debug install answers only once its App Check
@@ -63,6 +64,9 @@ A change is done only when all of these pass:
 
 New behaviour brings its own tests. A UI change also brings a device screenshot. Lint has no
 baselines: fix a finding, or suppress it in place with a one-line reason.
+
+JVM tests give `ChatViewModel` a fake A2UI parser: the library's uses Android's `JsonReader`, a stub
+there.
 
 ## Assumptions
 

@@ -5,9 +5,12 @@ plugins {
 
 android {
     namespace = "com.wandert.feature.chat.presentation"
+    // Lets JVM tests create an Application() to pass as the context.
+    testOptions.unitTests.isReturnDefaultValues = true
 }
 
 dependencies {
+    implementation(projects.core.a2ui)
     implementation(projects.core.designsystem)
     implementation(projects.feature.chat.domain)
     implementation(libs.androidx.lifecycle.runtime.compose)

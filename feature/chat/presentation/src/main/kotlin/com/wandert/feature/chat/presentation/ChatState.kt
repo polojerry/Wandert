@@ -18,7 +18,7 @@ data class ChatState(
 
 /** One row of the chat. */
 sealed interface ChatItem {
-    /** A random UUID. Keys the row in the list and lets a reply replace its own row. */
+    /** Keys the row in the list: a random UUID, or the surface id for an agent row. */
     val id: String
 
     /**
@@ -29,11 +29,10 @@ sealed interface ChatItem {
      */
     data class User(override val id: String, val text: String) : ChatItem
 
-    /** The agent's reply as plain text, growing while it streams in. */
-    data class AgentText(override val id: String, val text: String) : ChatItem
-
-    /** The agent couldn't answer: no connection, no Firebase setup, a timeout, or an empty reply. */
-    data class Unavailable(override val id: String) : ChatItem
+    /** The agent's reply: the A2UI surface with this id, which the processor draws. */
+    data class Agent(val surfaceId: String) : ChatItem {
+        override val id get() = surfaceId
+    }
 }
 
 /** What the user can do on the chat screen. */

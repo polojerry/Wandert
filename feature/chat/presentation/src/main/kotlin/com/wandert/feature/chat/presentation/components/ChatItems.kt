@@ -1,31 +1,35 @@
 package com.wandert.feature.chat.presentation.components
 
+import androidx.a2ui.model.processor.A2uiSurfaceModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.a2ui.A2uiSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
 import com.wandert.core.designsystem.theme.preview.ThemePreviews
 import com.wandert.feature.chat.presentation.ChatItem
-import com.wandert.feature.chat.presentation.R
 
 /**
- * The chat column, oldest first: user bubbles and the agent's replies, with the thinking row at the
- * end while the agent works. Scrolls to the newest row when one is added.
+ * The chat column, oldest first: user bubbles and agent surfaces, with the thinking row at the end
+ * while the agent works. Scrolls to the newest row when one is added.
  *
  * @param items The rows, oldest first.
+ * @param surfaces The agent's surfaces alive right now; an agent row without one draws nothing.
  * @param isThinking Whether to show the thinking row at the end.
  */
 @Composable
 internal fun ChatItems(
     items: List<ChatItem>,
+    surfaces: List<A2uiSurfaceModel>,
     isThinking: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -47,11 +51,19 @@ internal fun ChatItems(
                 is ChatItem.User -> {
                     UserBubble(item.text)
                 }
-                is ChatItem.AgentText -> {
-                    AgentText(item.text)
-                }
-                is ChatItem.Unavailable -> {
-                    AgentText(stringResource(R.string.agent_unavailable))
+                is ChatItem.Agent -> {
+                    surfaces
+                        .firstOrNull { it.id == item.surfaceId }
+                        ?.let { surface ->
+                            // Keyed on the instance: a recreated surface must not reuse
+                            // the deleted one's composition.
+                            key(surface) {
+                                A2uiSurface(
+                                    surfaceModel = surface,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                 }
             }
         }
@@ -67,10 +79,9 @@ private fun ChatItemsPreview() {
             ChatItems(
                 items = listOf(
                     ChatItem.User("0", "Easy 2-hour hike, U-Bahn, dog-friendly"),
-                    ChatItem.AgentText("1", "Kahlenberg is the easier one: two hours from the U4."),
-                    ChatItem.User("2", "Recommend a hiking boot"),
-                    ChatItem.Unavailable("3"),
                 ),
+                // No surfaces: the processor creates them, so a preview can't.
+                surfaces = emptyList(),
                 isThinking = true,
             )
         }
