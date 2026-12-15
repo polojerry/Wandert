@@ -7,10 +7,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +48,30 @@ class WandertCatalogTest {
             ) { onAllNodes(hasText("Photo unavailable")).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText("Photo unavailable").assertIsDisplayed()
             assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
+
+    @Test
+    fun brandButton_dispatchesItsAction() =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    A2uiComponentPayload(
+                        "root",
+                        "Button",
+                        mapOf("child" to "label", "action" to mapOf("event" to mapOf("name" to "go"))),
+                    ),
+                    A2uiComponentPayload("label", "Text", mapOf("text" to "Show route")),
+                ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+
+            onNodeWithText("Show route").performClick()
+            waitForIdle()
+            controller.waitForIdle()
+
+            assertEquals("go", controller.outboundEvents.single().type)
         }
 
     @Test
