@@ -1,0 +1,161 @@
+package com.wandert.feature.chat.data.hike
+
+import com.wandert.feature.chat.domain.HIKE_SURFACE_ID
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * A day hike the AI made up, as walked by the simulated walk. Its figures are the model's estimates.
+ *
+ * @property points Elevation in metres, sampled evenly along the route, for ElevationProfile.
+ * @property junctions Named junctions in walking order, for TrailProgress's "next junction" line.
+ */
+internal data class Trail(
+    val name: String,
+    val km: Double,
+    val points: List<Int>,
+    val junctions: List<String>,
+)
+
+/** Fake walking pace, used for the ETA. */
+private const val PACE_KMH = 4.0
+
+private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
+
+/**
+ * Stands in for GPS. Draws the [HIKE_SURFACE_ID] surface for [trail], then walks it one elevation point per second and
+ * emits an `updateDataModel` on `/progress` for each step. At the end of the route the flow completes.
+ *
+ * @param trail The hike to walk, already checked.
+ * @param now The clock time the ETA counts from; the tests fix it.
+ * @return The walk as A2UI JSON messages, one per emission.
+ */
+internal fun fakeWalk(
+    trail: Trail,
+    catalogId: String,
+    now: () -> LocalTime = LocalTime::now,
+): Flow<String> =
+    flow {
+        emit(createSurface(catalogId))
+        emit(updateComponents())
+        emit(trailData(trail))
+
+        for (step in trail.points.indices) {
+            if (step > 0) delay(1.seconds)
+            emit(walkStep(trail, step, now()))
+        }
+    }
+
+/** Km walked after [step] (an index into [Trail.points]). */
+private fun Trail.kmAt(step: Int): Double =
+    (km * step / points.lastIndex).roundKm()
+
+private const val MINUTES_PER_HOUR = 60
+private const val HUNDREDTHS = 100
+
+/**
+ * One step of the walk: where the hiker is, how far is left, the ETA and the next junction.
+ *
+ * @param step An index into [Trail.points].
+ * @param now The clock time of this step, for the ETA.
+ * @return The `updateDataModel` on `/progress`, as one line of JSON.
+ */
+internal fun walkStep(
+    trail: Trail,
+    step: Int,
+    now: LocalTime,
+): String {
+    val kmDone = trail.kmAt(step)
+    val kmLeft = (trail.km - kmDone).roundKm()
+    val eta = now.plusMinutes((kmLeft / PACE_KMH * MINUTES_PER_HOUR).roundToLong()).format(HH_MM)
+    val junction = trail.junctions[step * trail.junctions.size / trail.points.size]
+
+    return oneLine(
+        """
+        {"version": "v0.9.1", "updateDataModel": {
+          "surfaceId": "$HIKE_SURFACE_ID",
+          "path": "/progress",
+          "value": {
+            "kmDone": $kmDone,
+            "kmLeft": $kmLeft,
+            "eta": "$eta",
+            "nextJunction": ${quote(junction)},
+            "positionIndex": $step
+          }
+        }}
+        """,
+    )
+}
+
+private fun createSurface(catalogId: String): String =
+    oneLine(
+        """
+    {"version": "v0.9.1", "createSurface": {
+      "surfaceId": "$HIKE_SURFACE_ID",
+      "catalogId": "$catalogId"
+    }}
+    """,
+    )
+
+/** The hike screen: the trail's name, its TrailProgress and its ElevationProfile, bound to `/trail` and `/progress`. */
+private fun updateComponents(): String =
+    oneLine(
+        """
+    {"version": "v0.9.1", "updateComponents": {
+      "surfaceId": "$HIKE_SURFACE_ID",
+      "components": [
+        {"id": "root", "component": "Column", "children": ["title", "progress", "profile"], "align": "stretch"},
+        {"id": "title", "component": "Text", "text": {"path": "/trail/name"}, "variant": "h3"},
+        {"id": "progress", "component": "TrailProgress",
+         "kmDone": {"path": "/progress/kmDone"},
+         "kmLeft": {"path": "/progress/kmLeft"},
+         "eta": {"path": "/progress/eta"},
+         "nextJunction": {"path": "/progress/nextJunction"}},
+        {"id": "profile", "component": "ElevationProfile",
+         "points": {"path": "/trail/points"},
+         "positionIndex": {"path": "/progress/positionIndex"},
+         "km": {"path": "/trail/km"},
+         "label": {"path": "/trail/name"}}
+      ]
+    }}
+    """,
+    )
+
+/** The `/trail` data: the name for the title, the points and length for ElevationProfile. */
+private fun trailData(trail: Trail): String =
+    oneLine(
+        """
+    {"version": "v0.9.1", "updateDataModel": {
+      "surfaceId": "$HIKE_SURFACE_ID",
+      "path": "/trail",
+      "value": {
+        "name": ${quote(trail.name)},
+        "km": ${trail.km},
+        "points": ${trail.points}
+      }
+    }}
+    """,
+    )
+
+/** [text] as a JSON string literal, quotes and line breaks escaped. */
+private fun quote(text: String): String =
+    JsonPrimitive(text).toString()
+
+/**
+ * [json] on one line, as the wire sends it. Not re-serialized: the template is already the wire text.
+ * Model text (the name, junctions) must go in through [quote]: it escapes quotes and line breaks,
+ * so joining lines is safe.
+ */
+private fun oneLine(json: String): String =
+    json.lines().joinToString("") { it.trim() }
+
+/** Rounded so the wire sheet shows 0.64, not 0.6363636363636364. */
+private fun Double.roundKm(): Double =
+    (this * HUNDREDTHS).roundToInt() / HUNDREDTHS.toDouble()
