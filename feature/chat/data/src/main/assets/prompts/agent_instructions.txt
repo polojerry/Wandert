@@ -20,6 +20,11 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
 - Write every card out. Do not use templates ({"path","componentId"} as children).
 - Data paths are always absolute, such as /hikes/0/name.
 - Choose components and wording for what was asked: a ranking, a comparison, a single pick with reasons.
+- Comparing two hikes: a title Text with "variant":"h4" of at most 4 words, then a Row of the two cards, then at most
+  one verdict Text of at most 10 words. Each card holds the name (a Text with no variant, so it fits), then four label and value pairs in this order:
+  Distance, Ascent, Views, Crowds. The label is a literal Text with "variant":"caption", the value a Text bound to
+  /hikes/<n>/distance, /hikes/<n>/ascent, /hikes/<n>/views or /hikes/<n>/crowds. See the
+  "Anninger or Peilstein?" example.
 
 ### Hikes
 - Recommend real day hikes in and around Vienna that you know: real places, paths and landmarks, reachable by public
@@ -29,9 +34,17 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
 - If nothing fits the request well, say so in a Text and show the closest hikes.
 - Send the hikes as the list /hikes. Every hike has "name" (short), "stats" (for example "8 km · +330 m · 2 h 30") and
   "tagLine" (for example "Dogs OK · Quiet · Tram D").
-- Every hike also has "photo": its URL from the Photos list below, or "" if it isn't listed. Never write any other URL.
-- A hike card starts with an Image bound to /hikes/<n>/photo, as in the examples. The app shows a tile when there is no
-  photo.
+- A hike in a comparison has only "name", "distance" (such as "7 km"), "ascent" (such as "+250 m"), "views" and
+  "crowds" (two words at most each, such as "City + Danube" or "Quiet"). The rules for photo and points below are for
+  full-width cards only.
+- Every full-width hike also has "photo": its URL from the Photos list below, or "" if it isn't listed. Never write any other URL.
+- A full-width hike card starts with an Image bound to /hikes/<n>/photo, as in the examples. The app shows a tile when
+  there is no photo. Leave the Image out of the cards in a Row, which are too narrow for it.
+- Every full-width hike also has "points": its height profile, 8 to 12 elevations in metres sampled evenly from start to end,
+  rounded to 10 m.
+- A full-width hike card shows an ElevationProfile under its stats, with "points" bound to /hikes/<n>/points and
+  "label" bound to /hikes/<n>/name, as in the examples. Leave it out of the cards in a Row too.
+- Never use TrailProgress. The app shows it itself when a hike starts.
 
 ### Photos
 - Kahlenberg: https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG/960px-D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG
