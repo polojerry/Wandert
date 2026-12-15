@@ -51,6 +51,9 @@ class ChatViewModel(
     /** The running walk. Only one hike runs at a time. */
     private var walkJob: Job? = null
 
+    /** The replies whose first message hasn't arrived. */
+    private val waiting = mutableSetOf<Flow<String>>()
+
     init {
         viewModelScope.launch(Dispatchers.Default) { processor.collectMessages() }
         viewModelScope.launch {
@@ -75,7 +78,7 @@ class ChatViewModel(
 
     /**
      * Logs the event on the wire, then only routes: a hike that can be walked goes to the tracker;
-     * any other tap to the agent as wire JSON, like a message but without a user bubble.
+     * any other tap, and every error, to the agent as wire JSON, without a user bubble.
      */
     private fun onOutboundEvent(event: A2uiClientToServerMessage) {
         _state.update { it.copy(wire = it.wire.sent(event.toWireJson())) }
@@ -89,9 +92,8 @@ class ChatViewModel(
                     streamResponse(agent.sendAction(event.toWireJson()))
                 }
             }
-            // The library already shows the rejected part as its error placeholder; nothing to send yet.
             is A2uiClientErrorMessage -> {
-                Unit
+                streamResponse(agent.sendError(event.surfaceId, event.toWireJson()))
             }
         }
     }
@@ -102,17 +104,26 @@ class ChatViewModel(
         walkJob = viewModelScope.launch { walk.collect(::showMessage) }
     }
 
-    /** Shows each message of the reply. Thinking ends at the first one, or when the reply ends. */
+    /**
+     * Shows each message of the reply. It stops waiting at the first one, or when the reply ends; thinking ends
+     * when no reply is waited for.
+     */
     private fun streamResponse(response: Flow<String>) {
+        fun stopWaiting() {
+            waiting -= response
+            _state.update { it.copy(isThinking = waiting.isNotEmpty()) }
+        }
+
+        waiting += response
         _state.update { it.copy(isThinking = true) }
         viewModelScope.launch {
             try {
                 response.collect { json ->
-                    _state.update { it.copy(isThinking = false) }
+                    stopWaiting()
                     showMessage(json)
                 }
             } finally {
-                _state.update { it.copy(isThinking = false) }
+                stopWaiting()
             }
         }
     }

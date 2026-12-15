@@ -18,6 +18,15 @@ interface AgentSource {
      * @return The reply as A2UI JSON messages, one per emission.
      */
     fun sendAction(actionJson: String): Flow<String>
+
+    /**
+     * Reports that the app rejected part of a surface the agent wrote.
+     *
+     * @param surfaceId The surface the error is about.
+     * @param errorJson The error as v0.9.1 error JSON.
+     * @return The corrected surface as A2UI JSON messages, or nothing if the agent won't fix that surface.
+     */
+    fun sendError(surfaceId: String, errorJson: String): Flow<String>
 }
 
 /** Start of the surface id of every reply the model writes: `reply1`, `reply2`, … */
