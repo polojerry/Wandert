@@ -32,6 +32,13 @@ class A2uiAgent(private val session: ChatSession, private val catalogId: String)
             answer(reply, text)
         }
 
+    /**
+     * The model reads the action JSON as its next turn; the system instruction says what
+     * an action means.
+     */
+    override fun sendAction(actionJson: String): Flow<String> =
+        sendMessage(actionJson)
+
     private suspend fun FlowCollector<String>.answer(reply: Reply, turn: String) {
         val objects = JsonObjects()
         var failed = false

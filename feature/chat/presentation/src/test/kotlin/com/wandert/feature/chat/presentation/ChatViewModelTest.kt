@@ -3,11 +3,15 @@ package com.wandert.feature.chat.presentation
 import androidx.a2ui.compose.ui.A2uiCatalog
 import androidx.a2ui.compose.ui.A2uiMessageProcessor
 import androidx.a2ui.model.processor.A2uiMessageParser
+import androidx.a2ui.model.processor.A2uiMessageProcessor as Processor
 import androidx.a2ui.model.protocol.A2uiClientErrorMessage
+import androidx.a2ui.model.protocol.A2uiClientEventMessage
+import androidx.a2ui.model.protocol.A2uiClientToServerMessage
 import androidx.a2ui.model.protocol.A2uiCreateSurfaceMessage
 import androidx.a2ui.model.protocol.A2uiDeleteSurfaceMessage
 import androidx.a2ui.model.protocol.A2uiException
 import com.wandert.core.a2ui.catalog.WANDERT_CATALOG_ID
+import com.wandert.core.a2ui.wire.toWireJson
 import com.wandert.feature.chat.domain.AgentSource
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import kotlinx.coroutines.CoroutineStart
@@ -15,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -30,9 +35,10 @@ import org.junit.Before
 import org.junit.Test
 
 class ChatViewModelTest {
-    /** Each sent message gets the next reply; the test feeds its lines, then closes it. */
+    /** Each sent message or action gets the next reply; the test feeds its lines, then closes it. */
     private class FakeAgent : AgentSource {
         val sent = mutableListOf<String>()
+        val actions = mutableListOf<String>()
         val replies = ArrayDeque<Channel<String>>()
 
         fun nextReply() =
@@ -40,6 +46,11 @@ class ChatViewModelTest {
 
         override fun sendMessage(text: String): Flow<String> {
             sent += text
+            return replies.removeFirst().consumeAsFlow()
+        }
+
+        override fun sendAction(actionJson: String): Flow<String> {
+            actions += actionJson
             return replies.removeFirst().consumeAsFlow()
         }
     }
@@ -172,4 +183,53 @@ class ChatViewModelTest {
             assertEquals(listOf("user: Easy hike"), shown)
             assertTrue(error.await() is A2uiClientErrorMessage)
         }
+
+    /** The real processor, with outbound events the test emits itself, as a tap on a surface would. */
+    private class TappableProcessor(real: Processor) : Processor by real {
+        override val outboundEvents = MutableSharedFlow<A2uiClientToServerMessage>(extraBufferCapacity = 1)
+    }
+
+    private fun tappableViewModel() =
+        TappableProcessor(processor).also {
+            viewModel = ChatViewModel(agent, it, parser)
+        }
+
+    @Test
+    fun `a tap calls sendAction with the wire JSON and shows thinking, without a user row`() {
+        val taps = tappableViewModel()
+        agent.nextReply()
+        val tap = A2uiClientEventMessage("select_hike", "reply1", "pick", 42L, mapOf("trail" to "Leopoldsberg"), null)
+
+        assertTrue(taps.outboundEvents.tryEmit(tap))
+
+        assertEquals(listOf(tap.toWireJson()), agent.actions)
+        assertTrue(state.isThinking)
+        assertEquals(emptyList<ChatItem>(), state.items)
+    }
+
+    @Test
+    fun `the reply to a tap shows as a new surface`() {
+        val taps = tappableViewModel()
+        val reply = agent.nextReply()
+
+        taps.outboundEvents.tryEmit(A2uiClientEventMessage("select_hike", "reply1", "pick", 42L, emptyMap(), null))
+        reply.trySend(create("reply2"))
+
+        assertEquals(listOf("surface: reply2"), shown)
+        assertFalse(state.isThinking)
+    }
+
+    @Test
+    fun `a processor error is not sent to the agent`() {
+        val taps = tappableViewModel()
+
+        assertTrue(
+            taps.outboundEvents.tryEmit(
+                A2uiClientErrorMessage("VALIDATION_FAILED", "reply1", "Bad", mapOf("path" to "/")),
+            ),
+        )
+
+        assertEquals(emptyList<String>(), agent.actions + agent.sent)
+        assertFalse(state.isThinking)
+    }
 }

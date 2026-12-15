@@ -12,7 +12,9 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(libs.androidx.compose.ui)
     implementation(libs.coil.compose)
+    implementation(libs.kotlinx.serialization.json)
 
+    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.a2ui.compose.ui.testing)
     androidTestImplementation(libs.androidx.espresso.core)

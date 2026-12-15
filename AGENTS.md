@@ -6,6 +6,7 @@
 the A2UI protocol: an AI agent describes the UI, and the app renders it natively with its own
 trusted components. So far it shows a chat: an empty chat invites you with a trail picture and
 "Where to today?"; type a message or tap a suggestion, and Gemini answers with native A2UI cards and text.
+Tap "Choose this hike" on a card, and it answers the tap with that hike.
 
 ## Build
 
@@ -24,11 +25,11 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 |------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                                                                                                |
 | `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module; Coil gets its image loader from Koin), `wandertModule` and `imageModule` in `di/`, window theme                        |
-| `:core:a2ui`                 | `wandertCatalog`, the Basic Catalog under our own `WANDERT_CATALOG_ID` (Image loads with Coil, `AppImagePlaceholder` while loading or failed; Button and Card are `BrandButton`/`BrandCard`, drawn with `AppButton`/`AppCard`, same schema), our own `ElevationProfile` and `TrailProgress` (`components/HikeComponents.kt`, over `AppElevationChart`/`AppTrailProgress`), and its JSON schema for the model             |
+| `:core:a2ui`                 | `wandertCatalog`, the Basic Catalog under our own `WANDERT_CATALOG_ID` (Image loads with Coil, `AppImagePlaceholder` while loading or failed; Button and Card are `BrandButton`/`BrandCard`, drawn with `AppButton`/`AppCard`, same schema), our own `ElevationProfile` and `TrailProgress` (`components/HikeComponents.kt`, over `AppElevationChart`/`AppTrailProgress`), its JSON schema for the model, and `wire/toWireJson()` (a tap or error as v0.9.1 JSON)             |
 | `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                                                                                                |
 | `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                                                                                       |
-| `:feature:chat:data`         | The agent: `A2uiAgent` (stream → A2UI messages, `reply<n>`), prompts in `assets/prompts/`; `GeminiModel`, the only Firebase code                                                             |
-| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows, `EmptyChat` and `SurfaceFrame` (every agent surface, "AI-generated" on `reply<n>`) in `components/`; `chatPresentationModule` in `di/` |
+| `:feature:chat:data`         | The agent: `A2uiAgent` (stream → A2UI messages, `reply<n>`; a tap is the next turn), prompts in `assets/prompts/`; `GeminiModel`, the only Firebase code                                                             |
+| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel (a tap on a surface goes to `sendAction`); rows, `EmptyChat` and `SurfaceFrame` (every agent surface, "AI-generated" on `reply<n>`) in `components/`; `chatPresentationModule` in `di/` |
 
 The agent needs `app/google-services.json` (gitignored, each developer's own). Without it the app
 builds, and every reply is "Agent unavailable". A debug install answers only once its App Check
@@ -41,6 +42,7 @@ Use what is already here:
 - Kotlin, Jetpack Compose, Material 3 (Compose BOM), coroutines and Flow
 - Firebase AI Logic (Gemini) and App Check, only in `:feature:chat:data` and `:app`
 - Coil for images, with the app's `ImageLoader` from Koin (Wikimedia needs our User-Agent)
+- kotlinx-serialization-json, tree API only (no `@Serializable`, no compiler plugin; never `org.json`)
 - Koin: one module per layer in its `di/`, assembled in `WandertApp`; screens get their ViewModel
   with `koinViewModel()`
 - Spotless with ktlint, detekt with compose-rules, Android Lint

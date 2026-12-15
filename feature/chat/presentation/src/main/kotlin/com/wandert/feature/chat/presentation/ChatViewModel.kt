@@ -3,11 +3,15 @@ package com.wandert.feature.chat.presentation
 import androidx.a2ui.model.processor.A2uiMessageParser
 import androidx.a2ui.model.processor.A2uiMessageProcessor
 import androidx.a2ui.model.processor.processInput
+import androidx.a2ui.model.protocol.A2uiClientErrorMessage
+import androidx.a2ui.model.protocol.A2uiClientEventMessage
+import androidx.a2ui.model.protocol.A2uiClientToServerMessage
 import androidx.a2ui.model.protocol.A2uiCreateSurfaceMessage
 import androidx.a2ui.model.protocol.A2uiDeleteSurfaceMessage
 import androidx.a2ui.model.protocol.A2uiException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wandert.core.a2ui.wire.toWireJson
 import com.wandert.feature.chat.domain.AgentSource
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import java.util.UUID
@@ -19,7 +23,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Holds the chat: sends what the user types to [agent] and turns the A2UI messages of its reply into surfaces.
+ * Holds the chat: sends what the user types, and what they tap on a surface, to [agent] and turns
+ * the A2UI messages of its reply into surfaces.
  *
  * @param agent The model the chat talks to.
  * @param processor Turns messages into surfaces, using only components from its catalog.
@@ -40,6 +45,9 @@ class ChatViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.Default) { processor.collectMessages() }
+        viewModelScope.launch {
+            processor.outboundEvents.collect(::onOutboundEvent)
+        }
     }
 
     /** Handles a message to send. */
@@ -55,6 +63,15 @@ class ChatViewModel(
 
         updateItems { it + ChatItem.User(UUID.randomUUID().toString(), message) }
         streamResponse(agent.sendMessage(message))
+    }
+
+    /** A tap goes to the agent as wire JSON, like a message but without a user bubble. */
+    private fun onOutboundEvent(event: A2uiClientToServerMessage) {
+        when (event) {
+            is A2uiClientEventMessage -> streamResponse(agent.sendAction(event.toWireJson()))
+            // The library already shows the rejected part as its error placeholder; nothing to send yet.
+            is A2uiClientErrorMessage -> Unit
+        }
     }
 
     /** Shows each message of the reply. Thinking ends at the first one, or when the reply ends. */
