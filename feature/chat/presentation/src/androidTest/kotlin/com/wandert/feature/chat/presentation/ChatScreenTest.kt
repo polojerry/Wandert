@@ -1,6 +1,7 @@
 package com.wandert.feature.chat.presentation
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,16 +9,20 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,9 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
+import com.wandert.feature.chat.presentation.components.EmptyChat
 import com.wandert.feature.chat.presentation.wire.Wire
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -58,6 +65,20 @@ class ChatScreenTest {
         runComposeUiTest {
             show()
             onNodeWithText(context.getString(R.string.empty_title)).assertIsDisplayed()
+        }
+
+    @Test
+    fun emptyChat_isCentredWhenItFits() =
+        runComposeUiTest {
+            setContent { WandertTheme { EmptyChat(Modifier.height(600.dp).testTag("empty")) } }
+            val area = onNodeWithTag("empty").getUnclippedBoundsInRoot()
+            val picture = onNodeWithContentDescription(context.getString(R.string.empty_illustration))
+                .getUnclippedBoundsInRoot()
+            val body = onNodeWithText(context.getString(R.string.empty_body)).getUnclippedBoundsInRoot()
+
+            val above = picture.top - area.top
+            assertTrue(above > 0.dp)
+            above.assertIsEqualTo(area.bottom - body.bottom, "space above and below", tolerance = 1.dp)
         }
 
     @Test
@@ -157,6 +178,30 @@ class ChatScreenTest {
             val mark = layouts.single()
             assertEquals(1, mark.lineCount)
             assertFalse(mark.hasVisualOverflow)
+        }
+
+    @Test
+    fun logo_showsItsWholeNameAtTheLargestFontSize() =
+        runComposeUiTest {
+            setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    WandertTheme {
+                        ChatScreen(
+                            state = ChatState(),
+                            surfaces = emptyList(),
+                            scripted = false,
+                            onAction = {},
+                            // A narrow phone, where the app bar has the least room.
+                            modifier = Modifier.width(360.dp),
+                        )
+                    }
+                }
+            }
+            val layouts = mutableListOf<TextLayoutResult>()
+            onNodeWithText("wandert.").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+            assertFalse(layouts.single().hasVisualOverflow)
         }
 
     @Test

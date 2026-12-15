@@ -4,13 +4,19 @@ import android.content.Context
 import androidx.a2ui.compose.ui.A2uiCatalog
 import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.compose.ui.toJsonSchemaString
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.a2ui.catalog.A2uiImageRenderer
 import androidx.compose.material3.a2ui.catalog.MaterialA2uiBasicCatalogV1Defaults
 import androidx.compose.material3.a2ui.catalog.materialA2uiBasicCatalogV1
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import com.wandert.core.a2ui.components.BrandButton
 import com.wandert.core.a2ui.components.BrandCard
 import com.wandert.core.a2ui.components.ElevationProfile
@@ -62,14 +68,18 @@ private object CoilA2uiImageRenderer : A2uiImageRenderer {
         modifier: Modifier,
         onError: (Throwable?) -> Unit,
     ) {
-        SubcomposeAsyncImage(
-            model = url,
-            contentDescription = contentDescription,
-            modifier = modifier,
-            contentScale = contentScale,
-            loading = { AppImagePlaceholder(failed = false) },
-            // Not forwarded to onError: the library would swap this tile for its generic error chip.
-            error = { AppImagePlaceholder(failed = true) },
-        )
+        var state by remember { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+        Box(modifier, propagateMinConstraints = true) {
+            AsyncImage(
+                model = url,
+                contentDescription = contentDescription,
+                contentScale = contentScale,
+                // Failures are not forwarded to onError: the library would swap our tile for its generic error chip.
+                onState = { state = it },
+            )
+            if (state !is AsyncImagePainter.State.Success) {
+                AppImagePlaceholder(failed = state is AsyncImagePainter.State.Error)
+            }
+        }
     }
 }

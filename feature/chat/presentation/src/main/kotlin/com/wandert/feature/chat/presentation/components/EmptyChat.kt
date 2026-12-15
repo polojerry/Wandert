@@ -1,10 +1,8 @@
 package com.wandert.feature.chat.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -30,44 +28,41 @@ import com.wandert.feature.chat.presentation.R
  */
 @Composable
 internal fun EmptyChat(modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
+    Column(
+        modifier = modifier
+            // Scrolling keeps this as the minimum height, so a short invitation stays centred.
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(
+            space = AppTheme.spacing.space600,
+            alignment = Alignment.CenterVertically,
+        ),
+    ) {
+        AppTrailIllustration(
+            contentDescription = stringResource(R.string.empty_illustration),
+            modifier = Modifier.width(AppTrailIllustrationDefaults.Width),
+        )
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                // At least the full height, so a short invitation stays centred.
-                .heightIn(min = maxHeight),
+            modifier = Modifier.widthIn(max = AppTrailIllustrationDefaults.Width),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(
-                space = AppTheme.spacing.space600,
-                alignment = Alignment.CenterVertically,
-            ),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.space200),
         ) {
-            AppTrailIllustration(
-                contentDescription = stringResource(R.string.empty_illustration),
-                modifier = Modifier.width(AppTrailIllustrationDefaults.Width),
+            Text(
+                text = stringResource(R.string.empty_title),
+                // The design sets this headline bold and tight, like the wordmark; the token is medium.
+                style = AppTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = AppTheme.typography.titleLarge.letterSpacing,
+                ),
+                textAlign = TextAlign.Center,
             )
-            Column(
-                modifier = Modifier.widthIn(max = AppTrailIllustrationDefaults.Width),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.space200),
-            ) {
-                Text(
-                    text = stringResource(R.string.empty_title),
-                    // The design sets this headline bold and tight, like the wordmark; the token is medium.
-                    style = AppTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = AppTheme.typography.titleLarge.letterSpacing,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.empty_body),
-                    style = AppTheme.typography.bodyLarge,
-                    color = AppTheme.colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Text(
+                text = stringResource(R.string.empty_body),
+                style = AppTheme.typography.bodyLarge,
+                color = AppTheme.colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

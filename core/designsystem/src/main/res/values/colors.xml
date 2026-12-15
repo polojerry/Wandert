@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Day colours of ic_logo, the same as `secondary` and `primary` in Color.kt. -->
+<resources>
+    <color name="logo_contours">#FF17775F</color>
+    <color name="logo_dot">#FFB8501A</color>
+</resources>

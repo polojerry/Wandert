@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night colours of ic_logo, the same as `secondary` and `primary` in Color.kt. -->
+<resources>
+    <color name="logo_contours">#FF7FD1B9</color>
+    <color name="logo_dot">#FFFF9A57</color>
+</resources>

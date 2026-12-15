@@ -1,5 +1,7 @@
 package com.wandert.core.a2ui.catalog
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.a2ui.compose.runtime.A2uiMessageParser
 import androidx.a2ui.compose.ui.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.testing.A2uiTestController
@@ -7,16 +9,23 @@ import androidx.a2ui.compose.ui.testing.A2uiTestSurface
 import androidx.a2ui.model.processor.processInput
 import androidx.a2ui.model.protocol.A2uiClientErrorMessage
 import androidx.a2ui.model.protocol.A2uiComponentPayload
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
+import java.io.File
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -42,15 +51,46 @@ class WandertCatalogTest {
         assertTrue("Image is not offered: $names", "Image" in names)
     }
 
+    // .invalid never resolves, so this fails offline too.
     @Test
     fun brokenPhoto_showsOurErrorTile() =
+        showsOurErrorTile("https://photo.invalid/steinhof.jpg")
+
+    /** The prompt's photo for a hike that has none. */
+    @Test
+    fun blankPhoto_showsOurErrorTile() =
+        showsOurErrorTile("")
+
+    @Test
+    fun loadedPhoto_replacesTheTile() =
         runComposeUiTest {
+            val photo = File(context.cacheDir, "red.png")
+            photo.outputStream().use { out ->
+                Bitmap
+                    .createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+                    .apply { eraseColor(Color.RED) }
+                    .compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
             val controller = A2uiTestController(
                 catalog = catalog,
                 initialComponents = listOf(
-                    // .invalid never resolves, so this fails offline too.
-                    A2uiComponentPayload("root", "Image", mapOf("url" to "https://photo.invalid/steinhof.jpg")),
+                    A2uiComponentPayload("root", "Image", mapOf("url" to "file://${photo.path}")),
                 ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { Box(Modifier.testTag("photo")) { A2uiTestSurface(surface) } } }
+
+            waitUntil(timeoutMillis = 10_000) {
+                val shown = onNodeWithTag("photo").captureToImage().asAndroidBitmap()
+                shown.getPixel(shown.width / 2, shown.height / 2) == Color.RED
+            }
+        }
+
+    private fun showsOurErrorTile(url: String) =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(A2uiComponentPayload("root", "Image", mapOf("url" to url))),
             )
             val surface = controller.start()
             setContent { WandertTheme { A2uiTestSurface(surface) } }
