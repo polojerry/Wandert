@@ -29,6 +29,15 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
 - If nothing fits the request well, say so in a Text and show the closest hikes.
 - Send the hikes as the list /hikes. Every hike has "name" (short), "stats" (for example "8 km · +330 m · 2 h 30") and
   "tagLine" (for example "Dogs OK · Quiet · Tram D").
+- Every hike also has "photo": its URL from the Photos list below, or "" if it isn't listed. Never write any other URL.
+- A hike card starts with an Image bound to /hikes/<n>/photo, as in the examples. The app shows a tile when there is no
+  photo.
+
+### Photos
+- Kahlenberg: https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG/960px-D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG
+- Hermannskogel: https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Hermannskogel_von_der_Rohrerwiese.jpg/960px-Hermannskogel_von_der_Rohrerwiese.jpg
+- Lainzer Tiergarten: https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Autumn_evening_at_Lainz_deerpark%2C_Vienna.jpg/960px-Autumn_evening_at_Lainz_deerpark%2C_Vienna.jpg
+- Steinhofgründe: https://upload.wikimedia.org/wikipedia/commons/0/00/Steinhofgruende_missing.jpg
 
 ### Other requests
 - If the request isn't about choosing a day hike in or around Vienna, reply with a single Text that says

@@ -5,6 +5,7 @@ import androidx.a2ui.compose.ui.testing.A2uiTestSurface
 import androidx.a2ui.model.protocol.A2uiComponentPayload
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,6 +21,32 @@ import org.junit.runner.RunWith
 class WandertCatalogTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val catalog = wandertCatalog(context)
+
+    @Test
+    fun catalog_offersImage() {
+        val names = catalog.components.map { it.name }
+        assertTrue("Image is not offered: $names", "Image" in names)
+    }
+
+    @Test
+    fun brokenPhoto_showsOurErrorTile() =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    // .invalid never resolves, so this fails offline too.
+                    A2uiComponentPayload("root", "Image", mapOf("url" to "https://photo.invalid/steinhof.jpg")),
+                ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+
+            waitUntil(
+                timeoutMillis = 10_000,
+            ) { onAllNodes(hasText("Photo unavailable")).fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Photo unavailable").assertIsDisplayed()
+            assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
 
     @Test
     fun brandCard_showsItsChild() =

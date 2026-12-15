@@ -26,6 +26,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(projects.core.a2ui)
     implementation(projects.core.designsystem)
     implementation(projects.feature.chat.data)
