@@ -15,6 +15,12 @@ interface HikeTracker {
      *   progress updates. Null if there is nothing to walk along.
      */
     fun track(context: Map<String, Any?>): Flow<String>?
+
+    /** Pauses the walk [track] last returned, or resumes it if it is paused. */
+    fun togglePause()
+
+    /** Ends the walk [track] last returned: its surface stays, without the buttons. */
+    fun end()
 }
 
 /** The surface a [HikeTracker] draws the hike on and keeps updating. */
@@ -22,3 +28,9 @@ const val HIKE_SURFACE_ID = "progress"
 
 /** The action a trail card's "Start here" button dispatches. The agent's prompt names it too. */
 const val START_HIKE = "start_hike"
+
+/** The action of the hike surface's Pause button, which also resumes. */
+const val PAUSE_HIKE = "pause_hike"
+
+/** The action of the hike surface's End hike button. */
+const val END_HIKE = "end_hike"
