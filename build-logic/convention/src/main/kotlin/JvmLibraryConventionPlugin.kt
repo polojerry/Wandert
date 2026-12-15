@@ -16,6 +16,8 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.wandert.convention.android.lint")
             configureSpotless()
             configureDetekt()
+            // The Android modules' task name, so `./gradlew testDebugUnitTest` runs this module's tests too.
+            tasks.register("testDebugUnitTest") { dependsOn("test") }
             extensions.configure<JavaPluginExtension> {
                 sourceCompatibility = JavaVersion.VERSION_11
                 targetCompatibility = JavaVersion.VERSION_11
