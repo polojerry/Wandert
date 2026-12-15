@@ -14,6 +14,7 @@ import coil3.compose.SubcomposeAsyncImage
 import com.wandert.core.a2ui.components.BrandButton
 import com.wandert.core.a2ui.components.BrandCard
 import com.wandert.core.a2ui.components.ElevationProfile
+import com.wandert.core.a2ui.components.HikeSummary
 import com.wandert.core.a2ui.components.TrailProgress
 import com.wandert.core.designsystem.component.imageplaceholder.AppImagePlaceholder
 
@@ -22,7 +23,7 @@ const val WANDERT_CATALOG_ID = "https://wandert.example/catalogs/wandert/v1/cata
 
 /**
  * The components the agent may use: the Basic Catalog's (Button and Card in our brand), plus our own
- * [ElevationProfile] and [TrailProgress].
+ * [ElevationProfile], [TrailProgress] and [HikeSummary].
  *
  * @param context Context for the Basic Catalog's functions, such as formatting dates.
  * @return The catalog under [WANDERT_CATALOG_ID].
@@ -38,7 +39,7 @@ fun wandertCatalog(context: Context): A2uiCatalog {
     )
     return A2uiCatalog(
         catalogId = WANDERT_CATALOG_ID,
-        components = basic.components + listOf(ElevationProfile, TrailProgress),
+        components = basic.components + listOf(ElevationProfile, TrailProgress, HikeSummary),
         functions = basic.functions,
         themeSchema = basic.themeSchema,
     )

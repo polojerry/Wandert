@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -18,6 +19,9 @@ private fun JsonObject.obj(key: String) =
 
 private fun JsonObject.str(key: String) =
     getValue(key).jsonPrimitive.content
+
+private fun JsonObject.components() =
+    obj("updateComponents").getValue("components").jsonArray.map { it.jsonObject }
 
 class FakeWalkTest {
     private val trail = Trail(
@@ -68,5 +72,23 @@ class FakeWalkTest {
             .map { progress(it).str("nextJunction") }
             .distinct()
         assertEquals(trail.junctions, seen)
+    }
+
+    private fun summaryValue(step: Int, id: String): String =
+        json(summary(trail, step)).components().first { it.str("id") == "summary" }.str(id)
+
+    @Test
+    fun `the summary counts only the walked part`() {
+        // Before the summit: 190 → 310 m in three steps, 120 m up; 7 km × 3/11 = 1.91 km at 4 km/h = 29 min
+        assertEquals("1.91 km", summaryValue(3, "distance"))
+        assertEquals("0:29 h", summaryValue(3, "time"))
+        assertEquals("+120 m", summaryValue(3, "ascent"))
+        assertEquals("310 m", summaryValue(3, "highest"))
+    }
+
+    @Test
+    fun `the summary of the whole route counts no descent as ascent`() {
+        assertEquals("1:45 h", summaryValue(trail.points.lastIndex, "time"))
+        assertEquals("+250 m", summaryValue(trail.points.lastIndex, "ascent"))
     }
 }

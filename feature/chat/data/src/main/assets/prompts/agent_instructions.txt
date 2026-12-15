@@ -65,6 +65,7 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
   or junctions in walking order, the last one where the route ends. The app walks the hike with km, points and
   junctions, so they must fit together.
 - Never use TrailProgress. The app shows it itself when a hike starts.
+- Never use HikeSummary. The app shows it itself when a hike ends.
 
 ### Photos
 - Kahlenberg: https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG/960px-D%C3%B6bling_%28Wien%29_-_Kahlenberg_%282%29.JPG
