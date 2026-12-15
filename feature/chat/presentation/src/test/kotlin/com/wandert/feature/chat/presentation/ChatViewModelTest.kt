@@ -289,4 +289,36 @@ class ChatViewModelTest {
         // Cancelling the collector cancels the channel it consumed.
         assertFalse(first.trySend(create("stale")).isSuccess)
     }
+
+    /** Each wire entry as `↓ line` or `↑ json`. */
+    private val wire get() = state.wire.entries.map { "${if (it.outbound) "↑" else "↓"} ${it.json}" }
+
+    @Test
+    fun `the wire logs every line in and every event out, in order, but not the app's own deletes`() {
+        val taps = tappableViewModel()
+        val reply = agent.nextReply()
+        val walk = tracker.nextWalk()
+        val error = A2uiClientErrorMessage("RUNTIME_ERROR", "reply1", "boom", emptyMap())
+        val start = startHike("walkable")
+
+        viewModel.onAction(ChatAction.OnSend("Easy hike"))
+        reply.trySend(create("reply1"))
+        reply.trySend("not json")
+        taps.outboundEvents.tryEmit(error)
+        taps.outboundEvents.tryEmit(start)
+        walk.trySend(create("progress"))
+        walk.trySend(create("progress"))
+
+        assertEquals(
+            listOf(
+                "↓ create reply1",
+                "↓ not json",
+                "↑ ${error.toWireJson()}",
+                "↑ ${start.toWireJson()}",
+                "↓ create progress",
+                "↓ create progress",
+            ),
+            wire,
+        )
+    }
 }
