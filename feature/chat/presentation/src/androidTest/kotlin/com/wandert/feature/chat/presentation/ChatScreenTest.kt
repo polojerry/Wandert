@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -48,7 +49,7 @@ class ChatScreenTest {
     private fun ComposeUiTest.show(state: ChatState = ChatState(suggestions = listOf(SUGGESTION))) =
         setContent {
             WandertTheme {
-                ChatScreen(state = state, surfaces = emptyList(), onAction = { actions += it })
+                ChatScreen(state = state, surfaces = emptyList(), scripted = false, onAction = { actions += it })
             }
         }
 
@@ -68,6 +69,7 @@ class ChatScreenTest {
                     ChatScreen(
                         state = ChatState(),
                         surfaces = emptyList(),
+                        scripted = false,
                         onAction = {},
                         modifier = Modifier.height(360.dp),
                     )
@@ -111,6 +113,15 @@ class ChatScreenTest {
         }
 
     @Test
+    fun scriptSegment_picksTheScriptedAgent() =
+        runComposeUiTest {
+            show()
+            onNodeWithText(context.getString(R.string.agent_live)).assertIsSelected()
+            onNodeWithText(context.getString(R.string.agent_script)).performClick()
+            assertEquals(listOf(ChatAction.OnScriptedChange(true)), actions)
+        }
+
+    @Test
     fun wireButton_opensTheWireWithItsMessages() =
         runComposeUiTest {
             show(ChatState(wire = Wire().received("not json").sent(ACTION)))
@@ -129,7 +140,14 @@ class ChatScreenTest {
             setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                    WandertTheme { ChatScreen(state = ChatState(), surfaces = emptyList(), onAction = {}) }
+                    WandertTheme {
+                        ChatScreen(
+                            state = ChatState(),
+                            surfaces = emptyList(),
+                            scripted = false,
+                            onAction = {},
+                        )
+                    }
                 }
             }
             val layouts = mutableListOf<TextLayoutResult>()
@@ -146,7 +164,7 @@ class ChatScreenTest {
         runComposeUiTest {
             var state by mutableStateOf(ChatState(wire = Wire((0..99).map { Wire.Entry(false, "line $it") })))
             setContent {
-                WandertTheme { ChatScreen(state = state, surfaces = emptyList(), onAction = {}) }
+                WandertTheme { ChatScreen(state = state, surfaces = emptyList(), scripted = false, onAction = {}) }
             }
             onNodeWithContentDescription(context.getString(R.string.show_wire)).performClick()
             onNodeWithText("↓ line 99").assertIsDisplayed()
@@ -179,7 +197,7 @@ class ChatScreenTest {
                 WandertTheme {
                     if (shown) {
                         holder.SaveableStateProvider("chat") {
-                            ChatScreen(state = state, surfaces = emptyList(), onAction = {})
+                            ChatScreen(state = state, surfaces = emptyList(), scripted = false, onAction = {})
                         }
                     }
                 }

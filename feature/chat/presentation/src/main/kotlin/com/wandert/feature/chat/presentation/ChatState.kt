@@ -42,4 +42,7 @@ sealed interface ChatItem {
 sealed interface ChatAction {
     /** Sends [text], typed or picked from a suggestion chip. */
     data class OnSend(val text: String) : ChatAction
+
+    /** Picks the scripted agent ([scripted]) or the live one for the next replies. */
+    data class OnScriptedChange(val scripted: Boolean) : ChatAction
 }

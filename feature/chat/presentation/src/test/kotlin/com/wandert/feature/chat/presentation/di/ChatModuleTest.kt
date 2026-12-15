@@ -2,6 +2,7 @@ package com.wandert.feature.chat.presentation.di
 
 import android.app.Application
 import com.wandert.feature.chat.domain.AgentSource
+import com.wandert.feature.chat.domain.AgentSwitch
 import com.wandert.feature.chat.domain.HikeTracker
 import com.wandert.feature.chat.presentation.ChatViewModel
 import kotlinx.coroutines.flow.Flow
@@ -39,7 +40,7 @@ class ChatModuleTest {
                 modules(
                     chatPresentationModule,
                     module {
-                        factory<AgentSource> { agent }
+                        factory { AgentSwitch(agent, agent) }
                         factory<HikeTracker> { tracker }
                     },
                 )

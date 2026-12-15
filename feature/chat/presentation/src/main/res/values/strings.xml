@@ -6,6 +6,8 @@
     <string name="surface_label">surface: %1$s</string>
     <string name="ai_generated">AI-generated</string>
     <string name="simulated_walk">simulated walk</string>
+    <string name="agent_script">script</string>
+    <string name="agent_live">live</string>
     <string name="show_wire">Show wire</string>
     <string name="wire_title">Wire</string>
     <string name="empty_title">Where to today?</string>

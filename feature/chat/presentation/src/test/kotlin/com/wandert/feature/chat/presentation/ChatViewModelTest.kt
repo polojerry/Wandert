@@ -13,6 +13,7 @@ import androidx.a2ui.model.protocol.A2uiException
 import com.wandert.core.a2ui.catalog.WANDERT_CATALOG_ID
 import com.wandert.core.a2ui.wire.toWireJson
 import com.wandert.feature.chat.domain.AgentSource
+import com.wandert.feature.chat.domain.AgentSwitch
 import com.wandert.feature.chat.domain.HikeTracker
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import kotlinx.coroutines.CoroutineStart
@@ -66,6 +67,10 @@ class ChatViewModelTest {
     }
 
     private val agent = FakeAgent()
+    private val script = FakeAgent()
+
+    private fun switch() =
+        AgentSwitch(live = agent, script = script)
 
     /** Walks a trail named "walkable" along the next walk the test opened; anything else can't be walked. */
     private class FakeTracker : HikeTracker {
@@ -116,7 +121,7 @@ class ChatViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = ChatViewModel(agent, tracker, processor, parser)
+        viewModel = ChatViewModel(switch(), tracker, processor, parser)
     }
 
     @After
@@ -207,6 +212,21 @@ class ChatViewModelTest {
             assertTrue(error.await() is A2uiClientErrorMessage)
         }
 
+    @Test
+    fun `the chat starts live and the switch picks who gets the next message`() {
+        assertFalse(viewModel.scripted.value)
+        agent.nextReply()
+        viewModel.onAction(ChatAction.OnSend("live"))
+
+        script.nextReply()
+        viewModel.onAction(ChatAction.OnScriptedChange(true))
+        assertTrue(viewModel.scripted.value)
+        viewModel.onAction(ChatAction.OnSend("canned"))
+
+        assertEquals(listOf("live"), agent.sent)
+        assertEquals(listOf("canned"), script.sent)
+    }
+
     /** The real processor, with outbound events the test emits itself, as a tap on a surface would. */
     private class TappableProcessor(real: Processor) : Processor by real {
         override val outboundEvents = MutableSharedFlow<A2uiClientToServerMessage>(extraBufferCapacity = 1)
@@ -214,7 +234,7 @@ class ChatViewModelTest {
 
     private fun tappableViewModel() =
         TappableProcessor(processor).also {
-            viewModel = ChatViewModel(agent, tracker, it, parser)
+            viewModel = ChatViewModel(switch(), tracker, it, parser)
         }
 
     @Test
