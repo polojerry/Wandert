@@ -7,6 +7,8 @@ the A2UI protocol: an AI agent describes the UI, and the app renders it natively
 trusted components. So far it shows a chat: an empty chat invites you with a trail picture and
 "Where to today?"; type a message or tap a suggestion, and Gemini answers with native A2UI cards and text.
 Tap "Choose this hike" on a card, and it answers the tap with that hike.
+The "Rogue agent" suggestion shows the safety net: the agent asks for a component outside the catalog, the app
+refuses it, and the agent answers again with a link button.
 
 ## Build
 

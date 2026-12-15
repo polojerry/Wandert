@@ -1,7 +1,11 @@
 package com.wandert.core.a2ui.catalog
 
+import androidx.a2ui.compose.runtime.A2uiMessageParser
+import androidx.a2ui.compose.ui.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.testing.A2uiTestController
 import androidx.a2ui.compose.ui.testing.A2uiTestSurface
+import androidx.a2ui.model.processor.processInput
+import androidx.a2ui.model.protocol.A2uiClientErrorMessage
 import androidx.a2ui.model.protocol.A2uiComponentPayload
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,6 +17,13 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -90,6 +101,31 @@ class WandertCatalogTest {
 
             onNodeWithText("Kahlenberg loop").assertIsDisplayed()
             assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
+
+    /** Through the real processor: the test controller refuses an unknown component before the app sees it. */
+    @Test
+    fun componentOutsideTheCatalog_isRefusedAndReported() =
+        runBlocking {
+            val processor = A2uiMessageProcessor(catalogs = listOf(catalog))
+            val parser = A2uiMessageParser()
+            // Subscribed before anything is sent: the processor drops events nobody collects.
+            val reported = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeout(5_000) { processor.outboundEvents.first() }
+            }
+            val processing = launch(Dispatchers.Default) { processor.collectMessages() }
+
+            listOf(
+                """{"version":"v0.9.1","createSurface":{"surfaceId":"reply1","catalogId":"$WANDERT_CATALOG_ID"}}""",
+                """{"version":"v0.9.1","updateComponents":{"surfaceId":"reply1","components":[""" +
+                    """{"id":"root","component":"PayNowWebView","url":"https://pay.example/checkout"}]}}""",
+            ).forEach { processor.processInput(parser, it) }
+            val error = reported.await() as A2uiClientErrorMessage
+            processing.cancel()
+
+            assertEquals("VALIDATION_FAILED", error.code)
+            assertEquals("reply1", error.surfaceId)
+            assertTrue(error.message, "PayNowWebView" in error.message)
         }
 
     @Test

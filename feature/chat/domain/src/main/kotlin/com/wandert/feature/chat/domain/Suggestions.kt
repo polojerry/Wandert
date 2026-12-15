@@ -4,5 +4,6 @@ package com.wandert.feature.chat.domain
 val SUGGESTIONS = listOf(
     "Easy 2-hour hike, U-Bahn, dog-friendly",
     "Kahlenberg or Hermannskogel?",
+    "Rogue agent",
     "Recommend a hiking boot",
 )
