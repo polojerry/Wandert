@@ -58,10 +58,12 @@ internal fun ChatItems(
                             // Keyed on the instance: a recreated surface must not reuse
                             // the deleted one's composition.
                             key(surface) {
-                                A2uiSurface(
-                                    surfaceModel = surface,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                                SurfaceFrame(surface.id) {
+                                    A2uiSurface(
+                                        surfaceModel = surface,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                 }

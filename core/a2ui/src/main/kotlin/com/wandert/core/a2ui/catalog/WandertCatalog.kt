@@ -4,8 +4,14 @@ import android.content.Context
 import androidx.a2ui.compose.ui.A2uiCatalog
 import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.compose.ui.toJsonSchemaString
+import androidx.compose.material3.a2ui.catalog.A2uiImageRenderer
 import androidx.compose.material3.a2ui.catalog.MaterialA2uiBasicCatalogV1Defaults
 import androidx.compose.material3.a2ui.catalog.materialA2uiBasicCatalogV1
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.SubcomposeAsyncImage
+import com.wandert.core.designsystem.component.imageplaceholder.AppImagePlaceholder
 
 /** Our own catalog id. The agent sets it on every `createSurface`. */
 const val WANDERT_CATALOG_ID = "https://wandert.example/catalogs/wandert/v1/catalog.json"
@@ -18,8 +24,7 @@ const val WANDERT_CATALOG_ID = "https://wandert.example/catalogs/wandert/v1/cata
  */
 fun wandertCatalog(context: Context): A2uiCatalog {
     val basic = materialA2uiBasicCatalogV1(
-        // shortcut: Image draws nothing; hike photos load once the app has an image loader.
-        image = MaterialA2uiBasicCatalogV1Defaults.image { _, _, _, _, _ -> },
+        image = MaterialA2uiBasicCatalogV1Defaults.image(CoilA2uiImageRenderer),
         video = MaterialA2uiBasicCatalogV1Defaults.video { _, _, _ -> },
         audioPlayer = MaterialA2uiBasicCatalogV1Defaults.audioPlayer { _, _, _, _ -> },
         functions = A2uiBasicCatalogV1.Functions(context),
@@ -35,3 +40,28 @@ fun wandertCatalog(context: Context): A2uiCatalog {
 /** The catalog as JSON schema, to tell a model what it may use. */
 fun wandertCatalogSchema(context: Context): String =
     wandertCatalog(context).toJsonSchemaString()
+
+/**
+ * Loads Basic Catalog images with Coil (the app-wide loader from WandertApp).
+ * The agent sends a URL, the app decides how loading and failure look.
+ */
+private object CoilA2uiImageRenderer : A2uiImageRenderer {
+    @Composable
+    override fun Image(
+        url: String,
+        contentDescription: String?,
+        contentScale: ContentScale,
+        modifier: Modifier,
+        onError: (Throwable?) -> Unit,
+    ) {
+        SubcomposeAsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = contentScale,
+            loading = { AppImagePlaceholder(failed = false) },
+            // Not forwarded to onError: the library would swap this tile for its generic error chip.
+            error = { AppImagePlaceholder(failed = true) },
+        )
+    }
+}

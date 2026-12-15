@@ -20,15 +20,15 @@ CI (`.github/workflows/ci.yml`) runs the first two lines on every pull request.
 
 ## Where things live
 
-| Module                       | Put here                                                                                                                         |
-|------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                                    |
-| `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module), `wandertModule` in `di/`, window theme                    |
-| `:core:a2ui`                 | `wandertCatalog`, the Basic Catalog under our own `WANDERT_CATALOG_ID`, and its JSON schema for the model                        |
-| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                                    |
-| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                           |
-| `:feature:chat:data`         | The agent: `A2uiAgent` (stream → A2UI messages, `reply<n>`), prompts in `assets/prompts/`; `GeminiModel`, the only Firebase code |
-| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows and `EmptyChat` in `components/`; `chatPresentationModule` in `di/`         |
+| Module                       | Put here                                                                                                                                                                                     |
+|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `build-logic`                | Convention plugins (application, library, compose, jvm.library, android.lint)                                                                                                                |
+| `:app`                       | `MainActivity`, `WandertApp` (App Check, then Koin with every module; Coil gets its image loader from Koin), `wandertModule` and `imageModule` in `di/`, window theme                        |
+| `:core:a2ui`                 | `wandertCatalog`, the Basic Catalog under our own `WANDERT_CATALOG_ID` (Image loads with Coil, `AppImagePlaceholder` while loading or failed), and its JSON schema for the model             |
+| `:core:designsystem`         | Tokens in `theme/`, `AppTheme`, every `App*` component in `component/<name>/`                                                                                                                |
+| `:feature:chat:domain`       | Plain Kotlin, no Android: what the chat needs, such as `SUGGESTIONS` and `AgentSource`                                                                                                       |
+| `:feature:chat:data`         | The agent: `A2uiAgent` (stream → A2UI messages, `reply<n>`), prompts in `assets/prompts/`; `GeminiModel`, the only Firebase code                                                             |
+| `:feature:chat:presentation` | `ChatScreen`, its state, actions and ViewModel; rows, `EmptyChat` and `SurfaceFrame` (every agent surface, "AI-generated" on `reply<n>`) in `components/`; `chatPresentationModule` in `di/` |
 
 The agent needs `app/google-services.json` (gitignored, each developer's own). Without it the app
 builds, and every reply is "Agent unavailable". A debug install answers only once its App Check
@@ -40,6 +40,7 @@ Use what is already here:
 
 - Kotlin, Jetpack Compose, Material 3 (Compose BOM), coroutines and Flow
 - Firebase AI Logic (Gemini) and App Check, only in `:feature:chat:data` and `:app`
+- Coil for images, with the app's `ImageLoader` from Koin (Wikimedia needs our User-Agent)
 - Koin: one module per layer in its `di/`, assembled in `WandertApp`; screens get their ViewModel
   with `koinViewModel()`
 - Spotless with ktlint, detekt with compose-rules, Android Lint
