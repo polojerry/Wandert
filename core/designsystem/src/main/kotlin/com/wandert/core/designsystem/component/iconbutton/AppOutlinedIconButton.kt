@@ -1,7 +1,9 @@
 package com.wandert.core.designsystem.component.iconbutton
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
 import com.wandert.core.designsystem.theme.preview.ThemePreviews
@@ -36,7 +39,16 @@ fun AppOutlinedIconButton(
             text = label,
             style = AppTheme.dataTypography.dataMedium,
             color = AppTheme.colors.primary,
-            modifier = Modifier.semantics { this.contentDescription = contentDescription },
+            modifier = Modifier
+                .padding(horizontal = AppTheme.spacing.space100)
+                .semantics { this.contentDescription = contentDescription },
+            // The square keeps its size at a large system font, so the mark shrinks to fit it.
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = AppOutlinedIconButtonDefaults.MinLabelSize,
+                maxFontSize = AppTheme.dataTypography.dataMedium.fontSize,
+            ),
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -70,6 +82,9 @@ object AppOutlinedIconButtonDefaults {
 
     /** Width of the outline. */
     val BorderWidth = 1.dp
+
+    /** Smallest the mark gets when a large system font would push it out of the square. */
+    val MinLabelSize = 6.sp
 }
 
 @ThemePreviews
