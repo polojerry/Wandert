@@ -2,4 +2,11 @@
 <resources>
     <string name="image_unavailable">Photo unavailable</string>
     <string name="card_failed">Couldn\'t show this: %1$s</string>
+    <string name="trail_progress_km_done">KM DONE</string>
+    <string name="trail_progress_km_left">KM LEFT</string>
+    <string name="trail_progress_eta">ETA</string>
+    <string name="elevation_chart_height">%1$s m</string>
+    <string name="elevation_chart_km">%1$s km</string>
+    <string name="elevation_chart_description">%1$s elevation chart</string>
+    <string name="elevation_chart_description_marker">%1$s elevation chart, marker at point %2$s of %3$s, %4$s</string>
 </resources>
