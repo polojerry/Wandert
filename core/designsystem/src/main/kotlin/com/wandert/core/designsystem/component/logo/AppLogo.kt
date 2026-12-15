@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.wandert.core.designsystem.R
@@ -54,7 +55,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
                 append("wandert")
                 withStyle(SpanStyle(color = AppTheme.colors.primary)) { append(".") }
             },
-            style = AppTheme.typography.titleLarge,
+            style = AppTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             softWrap = false,
         )
@@ -63,8 +64,8 @@ fun AppLogo(modifier: Modifier = Modifier) {
 
 /** Default sizes for [AppLogo]. */
 object AppLogoDefaults {
-    /** Edge length of the contour mark, sized to the titleLarge cap height in the app bar. */
-    val MarkSize = 28.dp
+    /** Edge length of the contour mark, sized to balance the outlined button in the app bar. */
+    val MarkSize = 36.dp
 }
 
 @ThemePreviews
