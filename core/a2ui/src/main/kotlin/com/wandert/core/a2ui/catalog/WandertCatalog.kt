@@ -11,19 +11,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.SubcomposeAsyncImage
+import com.wandert.core.a2ui.components.BrandButton
+import com.wandert.core.a2ui.components.BrandCard
 import com.wandert.core.designsystem.component.imageplaceholder.AppImagePlaceholder
 
 /** Our own catalog id. The agent sets it on every `createSurface`. */
 const val WANDERT_CATALOG_ID = "https://wandert.example/catalogs/wandert/v1/catalog.json"
 
 /**
- * The components the agent may use: the Basic Catalog's.
+ * The components the agent may use: the Basic Catalog's, with Button and Card in our brand.
  *
  * @param context Context for the Basic Catalog's functions, such as formatting dates.
  * @return The catalog under [WANDERT_CATALOG_ID].
  */
 fun wandertCatalog(context: Context): A2uiCatalog {
     val basic = materialA2uiBasicCatalogV1(
+        button = BrandButton,
+        card = BrandCard,
         image = MaterialA2uiBasicCatalogV1Defaults.image(CoilA2uiImageRenderer),
         video = MaterialA2uiBasicCatalogV1Defaults.video { _, _, _ -> },
         audioPlayer = MaterialA2uiBasicCatalogV1Defaults.audioPlayer { _, _, _, _ -> },
@@ -37,7 +41,7 @@ fun wandertCatalog(context: Context): A2uiCatalog {
     )
 }
 
-/** The catalog as JSON schema, to tell a model what it may use. */
+/** The catalog as JSON schema, to tell a model what it may use. Branding Button or Card doesn't change it. */
 fun wandertCatalogSchema(context: Context): String =
     wandertCatalog(context).toJsonSchemaString()
 
