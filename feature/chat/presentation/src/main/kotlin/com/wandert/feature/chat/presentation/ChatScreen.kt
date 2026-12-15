@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wandert.core.designsystem.component.iconbutton.AppOutlinedIconButton
 import com.wandert.core.designsystem.component.illustration.AppContourBackdrop
 import com.wandert.core.designsystem.component.logo.AppLogo
+import com.wandert.core.designsystem.component.segmentedbutton.AppSegmentedButtonRow
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
 import com.wandert.core.designsystem.theme.preview.ThemePreviews
@@ -41,25 +42,29 @@ import org.koin.androidx.compose.koinViewModel
 fun ChatRoot(viewModel: ChatViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val surfaces by viewModel.surfaces.collectAsStateWithLifecycle()
+    val scripted by viewModel.scripted.collectAsStateWithLifecycle()
     ChatScreen(
         state = state,
         surfaces = surfaces,
+        scripted = scripted,
         onAction = viewModel::onAction,
     )
 }
 
 /**
- * The one screen: app bar with the logo and the wire button, the chat column, then suggestion chips
- * and the input row. The wire sheet opens over it.
+ * The one screen: app bar with the logo, the script | live switch and the wire button,
+ * the chat column, then suggestion chips and the input row. The wire sheet opens over it.
  *
  * @param state Everything the chat shows.
  * @param surfaces The agent's surfaces alive right now, drawn in the agent rows.
+ * @param scripted Whether the scripted agent answers, shown on the script | live switch.
  * @param onAction Called with what the user did.
  */
 @Composable
 fun ChatScreen(
     state: ChatState,
     surfaces: List<A2uiSurfaceModel>,
+    scripted: Boolean,
     onAction: (ChatAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,7 +79,13 @@ fun ChatScreen(
             containerColor = Color.Transparent,
             contentColor = AppTheme.colors.onBackground,
             contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = { ChatTopBar(onShowWire = { showWire = true }) },
+            topBar = {
+                ChatTopBar(
+                    scripted = scripted,
+                    onScriptedChange = { onAction(ChatAction.OnScriptedChange(it)) },
+                    onShowWire = { showWire = true },
+                )
+            },
         ) { inner ->
             Column(
                 modifier = Modifier
@@ -110,15 +121,29 @@ fun ChatScreen(
     if (showWire) WireSheet(state.wire, onDismiss = { showWire = false })
 }
 
-/** The logo and the `{ }` wire button, over the contour lines. */
+/** The logo, the script | live switch and the `{ }` wire button, over the contour lines. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatTopBar(onShowWire: () -> Unit, modifier: Modifier = Modifier) {
+private fun ChatTopBar(
+    scripted: Boolean,
+    onScriptedChange: (Boolean) -> Unit,
+    onShowWire: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TopAppBar(
         title = { AppLogo() },
         modifier = modifier,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         actions = {
+            AppSegmentedButtonRow(
+                options = listOf(
+                    stringResource(R.string.agent_script),
+                    stringResource(R.string.agent_live),
+                ),
+                selectedIndex = if (scripted) 0 else 1,
+                onSelect = { onScriptedChange(it == 0) },
+                modifier = Modifier.padding(end = AppTheme.semanticSpacing.inlineGap),
+            )
             AppOutlinedIconButton(
                 onClick = onShowWire,
                 label = "{ }",
@@ -136,6 +161,7 @@ private fun ChatScreenEmptyPreview() {
         ChatScreen(
             state = ChatState(suggestions = previewSuggestions),
             surfaces = emptyList(),
+            scripted = false,
             onAction = {},
         )
     }
@@ -153,6 +179,7 @@ private fun ChatScreenPreview() {
                 suggestions = previewSuggestions,
             ),
             surfaces = emptyList(),
+            scripted = false,
             onAction = {},
         )
     }

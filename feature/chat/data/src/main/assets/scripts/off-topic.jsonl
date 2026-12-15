@@ -1,0 +1,2 @@
+{"version":"v0.9.1","createSurface":{"surfaceId":"<SURFACE_ID>","catalogId":"<CATALOG_ID>"}}
+{"version":"v0.9.1","updateComponents":{"surfaceId":"<SURFACE_ID>","components":[{"id":"root","component":"Text","text":"I help with trails and routes, not gear."}]}}

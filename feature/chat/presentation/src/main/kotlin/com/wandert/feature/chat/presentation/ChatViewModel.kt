@@ -12,7 +12,7 @@ import androidx.a2ui.model.protocol.A2uiException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wandert.core.a2ui.wire.toWireJson
-import com.wandert.feature.chat.domain.AgentSource
+import com.wandert.feature.chat.domain.AgentSwitch
 import com.wandert.feature.chat.domain.HikeTracker
 import com.wandert.feature.chat.domain.START_HIKE
 import com.wandert.feature.chat.domain.SUGGESTIONS
@@ -29,13 +29,13 @@ import kotlinx.coroutines.launch
  * Holds the chat: sends what the user types, and what they tap on a surface, to [agent] and turns
  * the A2UI messages of its reply into surfaces.
  *
- * @param agent The model the chat talks to.
+ * @param agent The model or its scripted backup, whichever the presenter picked.
  * @param hikeTracker Draws and walks a hike when a surface starts one.
  * @param processor Turns messages into surfaces, using only components from its catalog.
  * @param parser Reads one JSON line into a message for the processor.
  */
 class ChatViewModel(
-    private val agent: AgentSource,
+    private val agent: AgentSwitch,
     private val hikeTracker: HikeTracker,
     private val processor: A2uiMessageProcessor,
     private val parser: A2uiMessageParser<String>,
@@ -44,6 +44,9 @@ class ChatViewModel(
 
     /** Everything the chat screen shows. */
     val state = _state.asStateFlow()
+
+    /** True while the scripted agent answers, not the model. */
+    val scripted = agent.scripted.asStateFlow()
 
     /** The agent's surfaces alive right now. */
     val surfaces = processor.activeSurfaces
@@ -61,10 +64,11 @@ class ChatViewModel(
         }
     }
 
-    /** Handles a message to send. */
+    /** Handles a message to send or a flip of the script | live switch. */
     fun onAction(action: ChatAction) {
         when (action) {
             is ChatAction.OnSend -> sendMessage(action.text)
+            is ChatAction.OnScriptedChange -> agent.scripted.value = action.scripted
         }
     }
 

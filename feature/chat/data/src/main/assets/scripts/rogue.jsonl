@@ -1,0 +1,2 @@
+{"version":"v0.9.1","createSurface":{"surfaceId":"<SURFACE_ID>","catalogId":"<CATALOG_ID>"}}
+{"version":"v0.9.1","updateComponents":{"surfaceId":"<SURFACE_ID>","components":[{"id":"root","component":"Column","children":["title","pay"],"align":"stretch"},{"id":"title","component":"Text","text":"Pay for trailhead parking","variant":"h4"},{"id":"pay","component":"PayNowWebView","url":"https://pay.example/checkout"}]}}
