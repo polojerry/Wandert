@@ -13,6 +13,7 @@ import androidx.a2ui.model.protocol.A2uiException
 import com.wandert.core.a2ui.catalog.WANDERT_CATALOG_ID
 import com.wandert.core.a2ui.wire.toWireJson
 import com.wandert.feature.chat.domain.AgentSource
+import com.wandert.feature.chat.domain.HikeTracker
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,19 @@ class ChatViewModelTest {
 
     private val agent = FakeAgent()
 
+    /** Walks a trail named "walkable" along the next walk the test opened; anything else can't be walked. */
+    private class FakeTracker : HikeTracker {
+        val walks = ArrayDeque<Channel<String>>()
+
+        fun nextWalk() =
+            Channel<String>(Channel.UNLIMITED).also { walks += it }
+
+        override fun track(context: Map<String, Any?>) =
+            if (context["trail"] == "walkable") walks.removeFirst().consumeAsFlow() else null
+    }
+
+    private val tracker = FakeTracker()
+
     // An empty catalog under our id: enough to create surfaces, and needs no Android context.
     private val processor = A2uiMessageProcessor(catalogs = listOf(A2uiCatalog(WANDERT_CATALOG_ID, emptyList())))
     private lateinit var viewModel: ChatViewModel
@@ -93,7 +107,7 @@ class ChatViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = ChatViewModel(agent, processor, parser)
+        viewModel = ChatViewModel(agent, tracker, processor, parser)
     }
 
     @After
@@ -191,7 +205,7 @@ class ChatViewModelTest {
 
     private fun tappableViewModel() =
         TappableProcessor(processor).also {
-            viewModel = ChatViewModel(agent, it, parser)
+            viewModel = ChatViewModel(agent, tracker, it, parser)
         }
 
     @Test
@@ -231,5 +245,48 @@ class ChatViewModelTest {
 
         assertEquals(emptyList<String>(), agent.actions + agent.sent)
         assertFalse(state.isThinking)
+    }
+
+    private fun startHike(trail: String) =
+        A2uiClientEventMessage("start_hike", "reply1", "start", 42L, mapOf("trail" to trail), null)
+
+    @Test
+    fun `a walkable start_hike shows the walk without the agent or thinking`() {
+        val taps = tappableViewModel()
+        val walk = tracker.nextWalk()
+
+        assertTrue(taps.outboundEvents.tryEmit(startHike("walkable")))
+        walk.trySend(create("progress"))
+
+        assertEquals(listOf("surface: progress"), shown)
+        assertEquals(emptyList<String>(), agent.actions)
+        assertFalse(state.isThinking)
+    }
+
+    @Test
+    fun `a start_hike that can't be walked goes to the agent`() {
+        val taps = tappableViewModel()
+        agent.nextReply()
+        val tap = startHike("broken")
+
+        assertTrue(taps.outboundEvents.tryEmit(tap))
+
+        assertEquals(listOf(tap.toWireJson()), agent.actions)
+    }
+
+    @Test
+    fun `a new hike stops the old walk and keeps one progress row`() {
+        val taps = tappableViewModel()
+        val first = tracker.nextWalk()
+        val second = tracker.nextWalk()
+        taps.outboundEvents.tryEmit(startHike("walkable"))
+        first.trySend(create("progress"))
+
+        taps.outboundEvents.tryEmit(startHike("walkable"))
+        second.trySend(create("progress"))
+
+        assertEquals(listOf("surface: progress"), shown)
+        // Cancelling the collector cancels the channel it consumed.
+        assertFalse(first.trySend(create("stale")).isSuccess)
     }
 }

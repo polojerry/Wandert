@@ -11,8 +11,8 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
- * The chat ViewModel and the A2UI pieces it takes. Its agent comes from the app module, and each ViewModel gets its
- * own processor and parser, since a processor keeps the surfaces of one chat.
+ * The chat ViewModel and the A2UI pieces it takes. Its agent and hike tracker come from the app module, and each
+ * ViewModel gets its own processor and parser, since a processor keeps the surfaces of one chat.
  */
 val chatPresentationModule =
     module {

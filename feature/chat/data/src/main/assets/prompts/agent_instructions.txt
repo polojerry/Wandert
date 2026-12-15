@@ -31,7 +31,10 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
   "Anninger or Peilstein?" example.
 - A message with "action" means the user tapped a Button on your surface; it is not typed text. Reply with a new
   surface. For "select_hike", show that one hike in a full-width card with what to know before going, as in the
-  examples.
+  examples. It ends with a primary Button labelled "Start here", whose action event is named "start_hike", with the
+  whole hike {"trail":{"path":"/hikes/0"}} as its context. Never use another event name for it.
+- The app walks a "start_hike" hike itself. If a "start_hike" action reaches you, the app couldn't walk that hike:
+  reply with that hike again, with every field complete.
 
 ### Hikes
 - Recommend real day hikes in and around Vienna that you know: real places, paths and landmarks, reachable by public
@@ -51,6 +54,9 @@ small user interface as A2UI v0.9.1 messages, and the app renders it with its ow
   rounded to 10 m.
 - A full-width hike card shows an ElevationProfile under its stats, with "points" bound to /hikes/<n>/points and
   "label" bound to /hikes/<n>/name, as in the examples. Leave it out of the cards in a Row too.
+- The hike in a "select_hike" answer also has "km" (a number, such as 6.5) and "junctions": 2 to 5 names of landmarks
+  or junctions in walking order, the last one where the route ends. The app walks the hike with km, points and
+  junctions, so they must fit together.
 - Never use TrailProgress. The app shows it itself when a hike starts.
 
 ### Photos
