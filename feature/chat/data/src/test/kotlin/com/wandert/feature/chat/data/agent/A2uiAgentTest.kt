@@ -50,6 +50,23 @@ class A2uiAgentTest {
         }
 
     @Test
+    fun `an action goes to the model as it is and gets the next reply surface`() =
+        runTest {
+            val sent = mutableListOf<String>()
+            val agent = A2uiAgent(
+                session = object : ChatSession {
+                    override fun send(message: String) =
+                        model.also { sent += message }
+                },
+                catalogId = CATALOG,
+            )
+            val action = """{"version":"v0.9.1","action":{"name":"select_hike"}}"""
+
+            assertEquals(listOf(create("reply1"), text("reply1")), agent.sendAction(action).toList())
+            assertEquals(listOf(action), sent)
+        }
+
+    @Test
     fun `a failure before any message shows the unavailable surface`() =
         runTest {
             val agent = agent(flow { throw IOException("offline") })

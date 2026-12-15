@@ -16,6 +16,9 @@ class ChatModuleTest {
         object : AgentSource {
             override fun sendMessage(text: String): Flow<String> =
                 emptyFlow()
+
+            override fun sendAction(actionJson: String): Flow<String> =
+                emptyFlow()
         }
 
     @Test
