@@ -13,7 +13,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wandert.core.a2ui.wire.toWireJson
 import com.wandert.feature.chat.domain.AgentSwitch
+import com.wandert.feature.chat.domain.END_HIKE
 import com.wandert.feature.chat.domain.HikeTracker
+import com.wandert.feature.chat.domain.PAUSE_HIKE
 import com.wandert.feature.chat.domain.START_HIKE
 import com.wandert.feature.chat.domain.SUGGESTIONS
 import java.util.UUID
@@ -81,7 +83,7 @@ class ChatViewModel(
     }
 
     /**
-     * Logs the event on the wire, then only routes: a hike that can be walked goes to the tracker;
+     * Logs the event on the wire, then only routes: a hike that can be walked, paused or ended goes to the tracker;
      * any other tap, and every error, to the agent as wire JSON, without a user bubble.
      */
     private fun onOutboundEvent(event: A2uiClientToServerMessage) {
@@ -89,11 +91,21 @@ class ChatViewModel(
         when (event) {
             // A walk is the app's job, not the agent's: GPS would drive it in a real app.
             is A2uiClientEventMessage -> {
-                val walk = if (event.type == START_HIKE) hikeTracker.track(event.context) else null
-                if (walk != null) {
-                    startWalk(walk)
-                } else {
-                    streamResponse(agent.sendAction(event.toWireJson()))
+                when (event.type) {
+                    PAUSE_HIKE -> {
+                        hikeTracker.togglePause()
+                    }
+                    END_HIKE -> {
+                        hikeTracker.end()
+                    }
+                    else -> {
+                        val walk = if (event.type == START_HIKE) hikeTracker.track(event.context) else null
+                        if (walk != null) {
+                            startWalk(walk)
+                        } else {
+                            streamResponse(agent.sendAction(event.toWireJson()))
+                        }
+                    }
                 }
             }
             is A2uiClientErrorMessage -> {

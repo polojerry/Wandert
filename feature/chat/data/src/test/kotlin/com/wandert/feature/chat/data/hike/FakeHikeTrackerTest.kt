@@ -1,7 +1,12 @@
 package com.wandert.feature.chat.data.hike
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -13,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private fun json(line: String) =
@@ -27,6 +33,22 @@ private fun JsonObject.str(key: String) =
 private fun value(line: String) =
     json(line).obj("updateDataModel").obj("value")
 
+/** The component [id] in an updateComponents [line]. */
+private fun component(line: String, id: String): JsonObject =
+    json(line)
+        .obj("updateComponents")
+        .getValue("components")
+        .jsonArray
+        .map { it.jsonObject }
+        .first { it.str("id") == id }
+
+private fun children(line: String, id: String): List<String> =
+    component(line, id).getValue("children").jsonArray.map { it.jsonPrimitive.content }
+
+private fun action(line: String, id: String): String =
+    component(line, id).obj("action").obj("event").str("name")
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class FakeHikeTrackerTest {
     private val tracker = FakeHikeTracker("test-catalog")
     private val hike = mapOf(
@@ -39,12 +61,17 @@ class FakeHikeTrackerTest {
     private fun track(vararg changes: Pair<String, Any?>) =
         tracker.track(mapOf("trail" to hike + changes))
 
-    /** The walk's data updates, after the three lines that draw the progress surface. */
+    /** The walk's data updates, between the three lines that draw the progress surface and the one that ends it. */
     private suspend fun steps(context: Map<String, Any?>) =
         tracker
             .track(context)!!
             .toList()
             .drop(3)
+            .dropLast(1)
+
+    /** Starts the walk and collects its lines: the surface (3) and the first step at once, then a step a second. */
+    private fun TestScope.walk(lines: MutableList<String>) =
+        backgroundScope.launch { track()!!.toList(lines) }.also { runCurrent() }
 
     @Test
     fun `the progress surface is drawn with the trail before the walk`() =
@@ -72,6 +99,95 @@ class FakeHikeTrackerTest {
         runTest {
             track()!!.toList()
             assertEquals(2_000L, currentTime) // three points, two seconds between them
+        }
+
+    @Test
+    fun `the progress surface has Pause and End hike buttons`() =
+        runTest {
+            val components = track()!!.toList()[1]
+            assertTrue("controls" in children(components, "root"))
+            assertEquals(listOf("pause", "end"), children(components, "controls"))
+            assertEquals("pause_hike", action(components, "pause"))
+            assertEquals("end_hike", action(components, "end"))
+            assertEquals("Pause", component(components, "pauseLabel").str("text"))
+        }
+
+    @Test
+    fun `pause holds the walk until it is resumed`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            walk(lines)
+
+            tracker.togglePause()
+            runCurrent()
+            assertEquals("Resume", component(lines.last(), "pauseLabel").str("text"))
+            val paused = lines.size
+            advanceTimeBy(10_000)
+            assertEquals(paused, lines.size)
+
+            tracker.togglePause()
+            runCurrent()
+            assertEquals("Pause", component(lines.last(), "pauseLabel").str("text"))
+            advanceTimeBy(1_001)
+            assertEquals(1, value(lines.last()).getValue("positionIndex").jsonPrimitive.int)
+        }
+
+    @Test
+    fun `pausing and resuming does not hurry the walk`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            walk(lines)
+
+            repeat(10) {
+                tracker.togglePause()
+                runCurrent()
+            }
+
+            assertEquals(1, lines.count { "positionIndex" in it && "updateDataModel" in it })
+        }
+
+    @Test
+    fun `ending mid-walk removes the buttons and stops`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            val job = walk(lines)
+
+            tracker.end()
+            runCurrent()
+
+            assertEquals(listOf("title", "progress", "profile"), children(lines.last(), "root"))
+            assertTrue(job.isCompleted)
+        }
+
+    @Test
+    fun `a paused walk can be ended`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            val job = walk(lines)
+            tracker.togglePause()
+            runCurrent()
+
+            tracker.end()
+            runCurrent()
+
+            assertEquals(listOf("title", "progress", "profile"), children(lines.last(), "root"))
+            assertTrue(job.isCompleted)
+        }
+
+    @Test
+    fun `the end of the route removes the buttons`() =
+        runTest {
+            assertEquals(listOf("title", "progress", "profile"), children(track()!!.toList().last(), "root"))
+        }
+
+    @Test
+    fun `a hike started after an ended one walks`() =
+        runTest {
+            walk(mutableListOf())
+            tracker.end()
+            runCurrent()
+
+            assertEquals(3, steps(mapOf("trail" to hike)).size)
         }
 
     @Test

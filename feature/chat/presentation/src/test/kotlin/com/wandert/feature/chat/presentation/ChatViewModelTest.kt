@@ -81,6 +81,16 @@ class ChatViewModelTest {
 
         override fun track(context: Map<String, Any?>) =
             if (context["trail"] == "walkable") walks.removeFirst().consumeAsFlow() else null
+
+        val controls = mutableListOf<String>()
+
+        override fun togglePause() {
+            controls += "pause"
+        }
+
+        override fun end() {
+            controls += "end"
+        }
     }
 
     private val tracker = FakeTracker()
@@ -317,6 +327,20 @@ class ChatViewModelTest {
         assertTrue(taps.outboundEvents.tryEmit(tap))
 
         assertEquals(listOf(tap.toWireJson()), agent.actions)
+    }
+
+    @Test
+    fun `pause_hike and end_hike go to the tracker, not the agent`() {
+        val taps = tappableViewModel()
+        agent.nextReply() // open, so a tap sent to the agent fails the asserts below
+        agent.nextReply()
+
+        taps.outboundEvents.tryEmit(A2uiClientEventMessage("pause_hike", "progress", "pause", 1L, emptyMap(), null))
+        taps.outboundEvents.tryEmit(A2uiClientEventMessage("end_hike", "progress", "end", 2L, emptyMap(), null))
+
+        assertEquals(listOf("pause", "end"), tracker.controls)
+        assertEquals(emptyList<String>(), agent.actions)
+        assertFalse(state.isThinking)
     }
 
     @Test

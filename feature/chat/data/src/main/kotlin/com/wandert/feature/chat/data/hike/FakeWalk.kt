@@ -1,14 +1,19 @@
 package com.wandert.feature.chat.data.hike
 
+import com.wandert.feature.chat.domain.END_HIKE
 import com.wandert.feature.chat.domain.HIKE_SURFACE_ID
+import com.wandert.feature.chat.domain.PAUSE_HIKE
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -24,6 +29,9 @@ internal data class Trail(
     val junctions: List<String>,
 )
 
+/** What the hiker's Pause and End hike buttons asked for. */
+internal enum class WalkState { Walking, Paused, Ended }
+
 /** Fake walking pace, used for the ETA. */
 private const val PACE_KMH = 4.0
 
@@ -31,15 +39,18 @@ private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Stands in for GPS. Draws the [HIKE_SURFACE_ID] surface for [trail], then walks it one elevation point per second and
- * emits an `updateDataModel` on `/progress` for each step. At the end of the route the flow completes.
+ * emits an `updateDataModel` on `/progress` for each step. Ended, or at the end of the route, the
+ * buttons go and the flow completes.
  *
  * @param trail The hike to walk, already checked.
+ * @param state What the Pause and End hike buttons asked for; the walk holds while it is [WalkState.Paused].
  * @param now The clock time the ETA counts from; the tests fix it.
  * @return The walk as A2UI JSON messages, one per emission.
  */
 internal fun fakeWalk(
     trail: Trail,
     catalogId: String,
+    state: StateFlow<WalkState>,
     now: () -> LocalTime = LocalTime::now,
 ): Flow<String> =
     flow {
@@ -48,10 +59,30 @@ internal fun fakeWalk(
         emit(trailData(trail))
 
         for (step in trail.points.indices) {
-            if (step > 0) delay(1.seconds)
+            if (step > 0 && !nextStep(state)) break
             emit(walkStep(trail, step, now()))
         }
+        emit(removeControls())
     }
+
+/** Waits a full second of walking, and holds while paused. False once the hike is ended. */
+private suspend fun FlowCollector<String>.nextStep(state: StateFlow<WalkState>): Boolean {
+    while (true) {
+        when (withTimeoutOrNull(1.seconds) { state.first { it != WalkState.Walking } }) {
+            null, WalkState.Walking -> {
+                return true
+            }
+            WalkState.Paused -> {
+                emit(pauseLabel("Resume"))
+                state.first { it != WalkState.Paused }
+                emit(pauseLabel("Pause"))
+            }
+            WalkState.Ended -> {
+                return false
+            }
+        }
+    }
+}
 
 /** Km walked after [step] (an index into [Trail.points]). */
 private fun Trail.kmAt(step: Int): Double =
@@ -104,14 +135,18 @@ private fun createSurface(catalogId: String): String =
     """,
     )
 
-/** The hike screen: the trail's name, its TrailProgress and its ElevationProfile, bound to `/trail` and `/progress`. */
+/**
+ * The hike screen: the trail's name, its TrailProgress and its ElevationProfile, bound to `/trail` and `/progress`,
+ * and the Pause and End hike buttons.
+ */
 private fun updateComponents(): String =
     oneLine(
         """
     {"version": "v0.9.1", "updateComponents": {
       "surfaceId": "$HIKE_SURFACE_ID",
       "components": [
-        {"id": "root", "component": "Column", "children": ["title", "progress", "profile"], "align": "stretch"},
+        {"id": "root", "component": "Column", "children": ["title", "progress", "profile", "controls"],
+         "align": "stretch"},
         {"id": "title", "component": "Text", "text": {"path": "/trail/name"}, "variant": "h3"},
         {"id": "progress", "component": "TrailProgress",
          "kmDone": {"path": "/progress/kmDone"},
@@ -122,7 +157,38 @@ private fun updateComponents(): String =
          "points": {"path": "/trail/points"},
          "positionIndex": {"path": "/progress/positionIndex"},
          "km": {"path": "/trail/km"},
-         "label": {"path": "/trail/name"}}
+         "label": {"path": "/trail/name"}},
+        {"id": "controls", "component": "Row", "children": ["pause", "end"]},
+        {"id": "pause", "component": "Button", "weight": 1,
+         "action": {"event": {"name": "$PAUSE_HIKE"}}, "child": "pauseLabel"},
+        {"id": "pauseLabel", "component": "Text", "text": "Pause"},
+        {"id": "end", "component": "Button", "weight": 1,
+         "action": {"event": {"name": "$END_HIKE"}}, "child": "endLabel", "variant": "primary"},
+        {"id": "endLabel", "component": "Text", "text": "End hike"}
+      ]
+    }}
+    """,
+    )
+
+/** The Pause button's label, "Pause" or "Resume". */
+private fun pauseLabel(text: String): String =
+    oneLine(
+        """
+    {"version": "v0.9.1", "updateComponents": {
+      "surfaceId": "$HIKE_SURFACE_ID",
+      "components": [{"id": "pauseLabel", "component": "Text", "text": "$text"}]
+    }}
+    """,
+    )
+
+/** The hike screen once the walk is over: nothing is left to pause or end. */
+private fun removeControls(): String =
+    oneLine(
+        """
+    {"version": "v0.9.1", "updateComponents": {
+      "surfaceId": "$HIKE_SURFACE_ID",
+      "components": [
+        {"id": "root", "component": "Column", "children": ["title", "progress", "profile"], "align": "stretch"}
       ]
     }}
     """,

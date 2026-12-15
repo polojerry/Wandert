@@ -30,6 +30,12 @@ class ChatModuleTest {
         object : HikeTracker {
             override fun track(context: Map<String, Any?>): Flow<String>? =
                 null
+
+            override fun togglePause() =
+                Unit
+
+            override fun end() =
+                Unit
         }
 
     @Test

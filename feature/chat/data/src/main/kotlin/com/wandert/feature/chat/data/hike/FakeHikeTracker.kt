@@ -3,6 +3,8 @@ package com.wandert.feature.chat.data.hike
 import com.wandert.feature.chat.domain.HikeTracker
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Tracks a [fakeWalk] along a hike the AI made up, instead of reading GPS.
@@ -10,9 +12,26 @@ import kotlinx.coroutines.flow.Flow
  * @param catalogId The catalog the hike surface renders with.
  */
 class FakeHikeTracker(private val catalogId: String) : HikeTracker {
+    /** The latest walk's state; each walk gets its own, so an old one can't be resumed. */
+    private var state = MutableStateFlow(WalkState.Walking)
+
     override fun track(context: Map<String, Any?>): Flow<String>? {
         val trail = generatedTrail(context["trail"]) ?: return null
-        return fakeWalk(trail, catalogId)
+        state = MutableStateFlow(WalkState.Walking)
+        return fakeWalk(trail, catalogId, state)
+    }
+
+    override fun togglePause() =
+        state.update {
+            when (it) {
+                WalkState.Walking -> WalkState.Paused
+                WalkState.Paused -> WalkState.Walking
+                WalkState.Ended -> WalkState.Ended
+            }
+        }
+
+    override fun end() {
+        state.value = WalkState.Ended
     }
 
     /**
