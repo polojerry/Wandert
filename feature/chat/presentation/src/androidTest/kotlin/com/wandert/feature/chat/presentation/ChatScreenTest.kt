@@ -1,10 +1,16 @@
 package com.wandert.feature.chat.presentation
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,11 +18,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wandert.core.designsystem.theme.WandertTheme
+import com.wandert.feature.chat.presentation.wire.Wire
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,7 +103,76 @@ class ChatScreenTest {
             onNodeWithText(context.getString(R.string.thinking)).assertIsDisplayed()
         }
 
+    @Test
+    fun wireButton_opensTheWireWithItsMessages() =
+        runComposeUiTest {
+            show(ChatState(wire = Wire().received("not json").sent(ACTION)))
+            onNodeWithContentDescription(context.getString(R.string.show_wire)).performClick()
+
+            onNodeWithText(context.getString(R.string.wire_title)).assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.wire_count, "1", "1")).assertIsDisplayed()
+            onNodeWithText("↓ not json").assertIsDisplayed()
+            onNodeWithText("↑ action start_hike reply1").performClick()
+            onNodeWithText("\"name\": \"start_hike\"", substring = true).assertIsDisplayed()
+        }
+
+    @Test
+    fun wireSheet_followsNewMessagesUntilTheUserReads() =
+        runComposeUiTest {
+            var state by mutableStateOf(ChatState(wire = Wire((0..99).map { Wire.Entry(false, "line $it") })))
+            setContent {
+                WandertTheme { ChatScreen(state = state, surfaces = emptyList(), onAction = {}) }
+            }
+            onNodeWithContentDescription(context.getString(R.string.show_wire)).performClick()
+            onNodeWithText("↓ line 99").assertIsDisplayed()
+
+            state = state.copy(wire = state.wire.received("line 100").received("line 101"))
+            onNodeWithText("↓ line 101").assertIsDisplayed()
+
+            val list = onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("↓ line", substring = true)))
+            list.performTouchInput { swipeDown() }
+            state = state.copy(wire = state.wire.received("line 102"))
+            onNodeWithText("↓ line 102").assertDoesNotExist()
+
+            repeat(3) { list.performTouchInput { swipeUp() } }
+            state = state.copy(wire = state.wire.received("line 103"))
+            onNodeWithText("↓ line 103").assertIsDisplayed()
+
+            onNodeWithText("↓ line 103").performClick()
+            state = state.copy(wire = Wire(state.wire.entries + List(60) { Wire.Entry(false, "later $it") }))
+            onNodeWithText("↓ line 103").assertIsDisplayed()
+        }
+
+    @Test
+    fun wireSheet_keepsItsPlaceWhenRestored() =
+        runComposeUiTest {
+            // Leaving and re-entering the holder saves and restores the screen, as a rotation does.
+            var shown by mutableStateOf(true)
+            val state = ChatState(wire = Wire((0..99).map { Wire.Entry(false, "line $it") }))
+            setContent {
+                val holder = rememberSaveableStateHolder()
+                WandertTheme {
+                    if (shown) {
+                        holder.SaveableStateProvider("chat") {
+                            ChatScreen(state = state, surfaces = emptyList(), onAction = {})
+                        }
+                    }
+                }
+            }
+            onNodeWithContentDescription(context.getString(R.string.show_wire)).performClick()
+            onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("↓ line", substring = true)))
+                .performTouchInput { swipeDown() }
+            onNodeWithText("↓ line 99").assertDoesNotExist()
+
+            shown = false
+            waitForIdle()
+            shown = true
+            onNodeWithText(context.getString(R.string.wire_title)).assertIsDisplayed()
+            onNodeWithText("↓ line 99").assertDoesNotExist()
+        }
+
     private companion object {
+        const val ACTION = """{"action":{"name":"start_hike","surfaceId":"reply1"}}"""
         const val SUGGESTION = "Easy 2-hour hike"
     }
 }
