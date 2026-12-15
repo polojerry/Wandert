@@ -32,7 +32,9 @@ The agent can only use the components the app provides. Here it asks for a `PayN
 rejects it with `VALIDATION_FAILED`, and the agent rebuilds the answer from components that exist.
 The `{ }` button opens the wire log with every message in and out.
 
-<img src="docs/images/rogue-agent.png" width="270" alt="The app blocked the PayNowWebView and the agent answered with a link button instead; the wire log below shows the VALIDATION_FAILED error">
+| The app refuses it | The agent answers again | The wire log |
+|---|---|---|
+| <img src="docs/images/rogue-error.png" width="220" alt="Pay for trailhead parking, with an Error box where the PayNowWebView would be, while the agent thinks"> | <img src="docs/images/rogue-fixed.png" width="220" alt="The same surface, now saying the app blocked PayNowWebView, with an Open payment page button"> | <img src="docs/images/rogue-wire.png" width="220" alt="The wire log: the VALIDATION_FAILED error goes out, and a new createSurface and updateComponents come in"> |
 
 ## Run it
 
