@@ -20,6 +20,9 @@ class ChatModuleTest {
 
             override fun sendAction(actionJson: String): Flow<String> =
                 emptyFlow()
+
+            override fun sendError(surfaceId: String, errorJson: String): Flow<String> =
+                emptyFlow()
         }
 
     private val tracker =

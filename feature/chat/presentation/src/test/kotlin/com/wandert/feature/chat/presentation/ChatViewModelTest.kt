@@ -22,6 +22,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,6 +54,14 @@ class ChatViewModelTest {
         override fun sendAction(actionJson: String): Flow<String> {
             actions += actionJson
             return replies.removeFirst().consumeAsFlow()
+        }
+
+        val errors = mutableListOf<Pair<String, String>>()
+
+        /** The next reply, or none if the test opened none. */
+        override fun sendError(surfaceId: String, errorJson: String): Flow<String> {
+            errors += surfaceId to errorJson
+            return replies.removeFirstOrNull()?.consumeAsFlow() ?: emptyFlow()
         }
     }
 
@@ -234,16 +243,32 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `a processor error is not sent to the agent`() {
+    fun `a processor error goes to sendError with its surface and wire JSON, and its fix shows`() {
         val taps = tappableViewModel()
+        val fix = agent.nextReply()
+        val error = A2uiClientErrorMessage("VALIDATION_FAILED", "reply1", "Malformed JSON", mapOf("path" to "/"))
 
-        assertTrue(
-            taps.outboundEvents.tryEmit(
-                A2uiClientErrorMessage("VALIDATION_FAILED", "reply1", "Bad", mapOf("path" to "/")),
-            ),
-        )
+        assertTrue(taps.outboundEvents.tryEmit(error))
+        assertTrue(state.isThinking)
+        fix.trySend(create("reply1"))
 
-        assertEquals(emptyList<String>(), agent.actions + agent.sent)
+        assertEquals(listOf("reply1" to error.toWireJson()), agent.errors)
+        assertEquals(emptyList<String>(), agent.actions)
+        assertEquals(listOf("surface: reply1"), shown)
+        assertFalse(state.isThinking)
+    }
+
+    @Test
+    fun `an ignored error keeps thinking while the fix is on its way`() {
+        val taps = tappableViewModel()
+        val fix = agent.nextReply()
+        val error = A2uiClientErrorMessage("VALIDATION_FAILED", "reply1", "Malformed JSON", mapOf("path" to "/"))
+
+        taps.outboundEvents.tryEmit(error)
+        taps.outboundEvents.tryEmit(error) // no reply left: ignored
+
+        assertTrue(state.isThinking)
+        fix.trySend(create("reply1"))
         assertFalse(state.isThinking)
     }
 
