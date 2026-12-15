@@ -74,10 +74,11 @@ class ChatViewModel(
     }
 
     /**
-     * Only routes: a hike that can be walked goes to the tracker; any other tap to the agent as wire JSON,
-     * like a message but without a user bubble.
+     * Logs the event on the wire, then only routes: a hike that can be walked goes to the tracker;
+     * any other tap to the agent as wire JSON, like a message but without a user bubble.
      */
     private fun onOutboundEvent(event: A2uiClientToServerMessage) {
+        _state.update { it.copy(wire = it.wire.sent(event.toWireJson())) }
         when (event) {
             // A walk is the app's job, not the agent's: GPS would drive it in a real app.
             is A2uiClientEventMessage -> {
@@ -116,8 +117,12 @@ class ChatViewModel(
         }
     }
 
-    /** Hands one A2UI message to the processor. A new surface adds a row to the chat and a deleted one removes it. */
+    /**
+     * Logs one A2UI message on the wire and hands it to the processor. A new surface adds a row
+     * to the chat and a deleted one removes it.
+     */
     private fun showMessage(json: String) {
+        _state.update { it.copy(wire = it.wire.received(json)) }
         val message = try {
             parser.parse(json)
         } catch (_: A2uiException) {

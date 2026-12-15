@@ -1,6 +1,7 @@
 package com.wandert.feature.chat.presentation
 
 import androidx.compose.runtime.Stable
+import com.wandert.feature.chat.presentation.wire.Wire
 
 /**
  * Everything the chat screen shows.
@@ -8,12 +9,14 @@ import androidx.compose.runtime.Stable
  * @property items The chat, oldest first.
  * @property suggestions Example requests shown as chips, in display order.
  * @property isThinking The agent is working on a reply that hasn't started to show yet.
+ * @property wire Every message that went over the wire, for the wire sheet.
  */
 @Stable
 data class ChatState(
     val items: List<ChatItem> = emptyList(),
     val suggestions: List<String> = emptyList(),
     val isThinking: Boolean = false,
+    val wire: Wire = Wire(),
 )
 
 /** One row of the chat. */
