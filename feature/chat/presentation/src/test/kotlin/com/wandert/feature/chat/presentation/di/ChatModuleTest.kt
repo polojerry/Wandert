@@ -2,6 +2,7 @@ package com.wandert.feature.chat.presentation.di
 
 import android.app.Application
 import com.wandert.feature.chat.domain.AgentSource
+import com.wandert.feature.chat.domain.HikeTracker
 import com.wandert.feature.chat.presentation.ChatViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -21,12 +22,24 @@ class ChatModuleTest {
                 emptyFlow()
         }
 
+    private val tracker =
+        object : HikeTracker {
+            override fun track(context: Map<String, Any?>): Flow<String>? =
+                null
+        }
+
     @Test
     fun `the module builds the ChatViewModel from the app's bindings`() {
         val koin =
             koinApplication {
                 androidContext(Application())
-                modules(chatPresentationModule, module { factory<AgentSource> { agent } })
+                modules(
+                    chatPresentationModule,
+                    module {
+                        factory<AgentSource> { agent }
+                        factory<HikeTracker> { tracker }
+                    },
+                )
             }.koin
 
         assertNotNull(koin.get<ChatViewModel>())

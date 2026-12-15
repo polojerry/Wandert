@@ -183,6 +183,47 @@ class WandertCatalogTest {
             assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
         }
 
+    @Test
+    fun startHike_dispatchesTheWholeGeneratedHike() =
+        runComposeUiTest {
+            val hike = mapOf(
+                "name" to "Nasenweg to Leopoldsberg",
+                "km" to 6,
+                "points" to listOf(170, 290, 420, 240),
+                "junctions" to listOf("Nasenweg", "Leopoldsberg"),
+            )
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    A2uiComponentPayload(
+                        "root",
+                        "Button",
+                        mapOf(
+                            "child" to "label",
+                            "action" to mapOf(
+                                "event" to mapOf(
+                                    "name" to "start_hike",
+                                    "context" to mapOf("trail" to path("/hikes/0")),
+                                ),
+                            ),
+                        ),
+                    ),
+                    A2uiComponentPayload("label", "Text", mapOf("text" to "Start here")),
+                ),
+                initialData = mapOf("hikes" to listOf(hike)),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+
+            onNodeWithText("Start here").performClick()
+            waitForIdle()
+            controller.waitForIdle()
+
+            val event = controller.outboundEvents.single()
+            assertEquals("start_hike", event.type)
+            assertEquals(hike, event.context["trail"])
+        }
+
     private fun path(p: String) =
         mapOf("path" to p)
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
 import com.wandert.core.designsystem.theme.preview.ThemePreviews
+import com.wandert.feature.chat.domain.HIKE_SURFACE_ID
 import com.wandert.feature.chat.domain.REPLY_SURFACE_PREFIX
 import com.wandert.feature.chat.presentation.R
 
@@ -27,7 +28,7 @@ private val DashStroke = 1.dp
 
 /**
  * Dashed frame marking "rendered from agent JSON", with the surface label, and "AI-generated" when the model wrote
- * it (the app's own "unavailable" surface isn't).
+ * it (the app's own "unavailable" surface isn't), or "simulated walk" on the app's hike surface.
  *
  * @param surfaceId The surface inside, shown as its label and used to pick the note.
  * @param content The rendered surface.
@@ -63,9 +64,12 @@ internal fun SurfaceFrame(
                 style = label,
                 color = color,
             )
-            if (surfaceId.startsWith(REPLY_SURFACE_PREFIX)) {
-                Text(stringResource(R.string.ai_generated), style = label, color = color)
+            val origin = when {
+                surfaceId == HIKE_SURFACE_ID -> R.string.simulated_walk
+                surfaceId.startsWith(REPLY_SURFACE_PREFIX) -> R.string.ai_generated
+                else -> null
             }
+            if (origin != null) Text(stringResource(origin), style = label, color = color)
         }
         content()
     }
@@ -81,4 +85,10 @@ private fun SurfaceFrameReplyPreview() {
 @Composable
 private fun SurfaceFrameUnavailablePreview() {
     WandertTheme { SurfaceFrame("unavailable1") { Text("Agent unavailable.") } }
+}
+
+@ThemePreviews
+@Composable
+private fun SurfaceFrameHikePreview() {
+    WandertTheme { SurfaceFrame(HIKE_SURFACE_ID) { Text("Walk content") } }
 }
