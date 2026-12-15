@@ -21,13 +21,14 @@ import kotlinx.coroutines.withTimeout
  * before the first message, so an app without `google-services.json` fails there, and the chat
  * shows its fallback.
  *
- * @param systemInstruction What the model is told before the first message.
+ * @param systemInstruction Builds what the model is told before the first message. Called once, off the main thread,
+ *   because reading the prompts and the catalog schema is slow.
  * @param model The Gemini model. The default is the fastest stable one that needs no billing account.
  * @param timeout How long one turn may take, from sending until the last chunk. A slower turn fails, and the chat
  *   shows its fallback instead of waiting forever on stage.
  */
 class GeminiModel(
-    systemInstruction: String,
+    systemInstruction: () -> String,
     model: String = "gemini-3.5-flash-lite",
     private val timeout: Duration = 20.seconds,
 ) : ChatSession {
@@ -36,7 +37,7 @@ class GeminiModel(
             .ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
                 modelName = model,
-                systemInstruction = content { text(systemInstruction) },
+                systemInstruction = content { text(systemInstruction()) },
             ).startChat()
     }
 

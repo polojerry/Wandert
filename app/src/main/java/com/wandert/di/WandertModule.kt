@@ -25,7 +25,7 @@ val wandertModule =
             val context = androidContext()
             buildSystemInstruction(context.assets, wandertCatalogSchema(context))
         }
-        factory { GeminiModel(systemInstruction = get(SystemInstruction)) }
+        factory { GeminiModel(systemInstruction = { get(SystemInstruction) }) }
         factory { A2uiAgent(session = get<GeminiModel>(), catalogId = WANDERT_CATALOG_ID) }
         factory { ScriptedAgent(assets = androidContext().assets, catalogId = WANDERT_CATALOG_ID) }
         factory { AgentSwitch(live = get<A2uiAgent>(), script = get<ScriptedAgent>()) }
