@@ -22,7 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wandert.core.designsystem.component.iconbutton.AppOutlinedIconButton
 import com.wandert.core.designsystem.component.illustration.AppContourBackdrop
 import com.wandert.core.designsystem.component.logo.AppLogo
 import com.wandert.core.designsystem.theme.AppTheme
@@ -31,6 +33,7 @@ import com.wandert.core.designsystem.theme.preview.ThemePreviews
 import com.wandert.feature.chat.presentation.components.ChatItems
 import com.wandert.feature.chat.presentation.components.EmptyChat
 import com.wandert.feature.chat.presentation.components.InputBar
+import com.wandert.feature.chat.presentation.components.WireSheet
 import org.koin.androidx.compose.koinViewModel
 
 /** Connects [ChatScreen] to its ViewModel, from Koin by default. */
@@ -46,7 +49,8 @@ fun ChatRoot(viewModel: ChatViewModel = koinViewModel()) {
 }
 
 /**
- * The one screen: app bar with the logo, the chat column, then suggestion chips and the input row.
+ * The one screen: app bar with the logo and the wire button, the chat column, then suggestion chips
+ * and the input row. The wire sheet opens over it.
  *
  * @param state Everything the chat shows.
  * @param surfaces The agent's surfaces alive right now, drawn in the agent rows.
@@ -61,6 +65,7 @@ fun ChatScreen(
 ) {
     // The draft only matters to the field, so it lives here and survives rotation, not in the ViewModel.
     var text by rememberSaveable { mutableStateOf("") }
+    var showWire by rememberSaveable { mutableStateOf(false) }
     // The contour lines sit behind the app bar, so the bar and the scaffold are see-through.
     Box(modifier.fillMaxSize().background(AppTheme.colors.background)) {
         AppContourBackdrop(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
@@ -69,7 +74,7 @@ fun ChatScreen(
             containerColor = Color.Transparent,
             contentColor = AppTheme.colors.onBackground,
             contentWindowInsets = WindowInsets.safeDrawing,
-            topBar = { ChatTopBar() },
+            topBar = { ChatTopBar(onShowWire = { showWire = true }) },
         ) { inner ->
             Column(
                 modifier = Modifier
@@ -102,16 +107,25 @@ fun ChatScreen(
             }
         }
     }
+    if (showWire) WireSheet(state.wire, onDismiss = { showWire = false })
 }
 
-/** The logo, over the contour lines. */
+/** The logo and the `{ }` wire button, over the contour lines. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatTopBar(modifier: Modifier = Modifier) {
+private fun ChatTopBar(onShowWire: () -> Unit, modifier: Modifier = Modifier) {
     TopAppBar(
         title = { AppLogo() },
         modifier = modifier,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+        actions = {
+            AppOutlinedIconButton(
+                onClick = onShowWire,
+                label = "{ }",
+                contentDescription = stringResource(R.string.show_wire),
+                modifier = Modifier.padding(end = AppTheme.semanticSpacing.screenHorizontal),
+            )
+        },
     )
 }
 
