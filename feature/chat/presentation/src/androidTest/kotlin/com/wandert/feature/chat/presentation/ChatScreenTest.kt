@@ -1,6 +1,7 @@
 package com.wandert.feature.chat.presentation
 
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -177,6 +178,30 @@ class ChatScreenTest {
             val mark = layouts.single()
             assertEquals(1, mark.lineCount)
             assertFalse(mark.hasVisualOverflow)
+        }
+
+    @Test
+    fun logo_showsItsWholeNameAtTheLargestFontSize() =
+        runComposeUiTest {
+            setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    WandertTheme {
+                        ChatScreen(
+                            state = ChatState(),
+                            surfaces = emptyList(),
+                            scripted = false,
+                            onAction = {},
+                            // A narrow phone, where the app bar has the least room.
+                            modifier = Modifier.width(360.dp),
+                        )
+                    }
+                }
+            }
+            val layouts = mutableListOf<TextLayoutResult>()
+            onNodeWithText("wandert.").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+            assertFalse(layouts.single().hasVisualOverflow)
         }
 
     @Test

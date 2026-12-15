@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.wandert.core.designsystem.R
 import com.wandert.core.designsystem.theme.AppTheme
 import com.wandert.core.designsystem.theme.WandertTheme
@@ -56,6 +58,11 @@ fun AppLogo(modifier: Modifier = Modifier) {
                 withStyle(SpanStyle(color = AppTheme.colors.primary)) { append(".") }
             },
             style = AppTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            // At a large system font the app bar runs out of room, so the wordmark shrinks to fit.
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = AppLogoDefaults.MinWordmarkSize,
+                maxFontSize = AppTheme.typography.headlineSmall.fontSize,
+            ),
             maxLines = 1,
             softWrap = false,
         )
@@ -66,6 +73,9 @@ fun AppLogo(modifier: Modifier = Modifier) {
 object AppLogoDefaults {
     /** Edge length of the contour mark, sized to balance the outlined button in the app bar. */
     val MarkSize = 36.dp
+
+    /** Smallest the wordmark gets when a large system font leaves it too little room. */
+    val MinWordmarkSize = 4.sp
 }
 
 @ThemePreviews
