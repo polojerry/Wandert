@@ -1,11 +1,10 @@
 package com.wandert.core.designsystem.component.logo
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,21 +36,12 @@ fun AppLogo(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppTheme.semanticSpacing.iconTextGap),
     ) {
-        // Two layers so each takes its colour from the theme; the wordmark already names the brand.
-        Box(Modifier.size(AppLogoDefaults.MarkSize)) {
-            Icon(
-                painterResource(R.drawable.ic_logo_contours),
-                null,
-                Modifier.matchParentSize(),
-                AppTheme.colors.secondary,
-            )
-            Icon(
-                painterResource(R.drawable.ic_logo_dot),
-                null,
-                Modifier.matchParentSize(),
-                AppTheme.colors.primary,
-            )
-        }
+        // Decorative: the wordmark already names the brand.
+        Image(
+            painter = painterResource(R.drawable.ic_logo),
+            contentDescription = null,
+            modifier = Modifier.size(AppLogoDefaults.MarkSize),
+        )
         Text(
             text = buildAnnotatedString {
                 append("wandert")
