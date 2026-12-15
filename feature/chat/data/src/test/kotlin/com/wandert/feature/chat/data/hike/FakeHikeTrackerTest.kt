@@ -61,7 +61,7 @@ class FakeHikeTrackerTest {
     private fun track(vararg changes: Pair<String, Any?>) =
         tracker.track(mapOf("trail" to hike + changes))
 
-    /** The walk's data updates, between the three lines that draw the progress surface and the one that ends it. */
+    /** The walk's data updates, between the three lines that draw the progress surface and the summary. */
     private suspend fun steps(context: Map<String, Any?>) =
         tracker
             .track(context)!!
@@ -98,7 +98,7 @@ class FakeHikeTrackerTest {
     fun `the walk takes a second per step`() =
         runTest {
             track()!!.toList()
-            assertEquals(2_000L, currentTime) // three points, two seconds between them
+            assertEquals(3_000L, currentTime) // three points, then the summary
         }
 
     @Test
@@ -147,15 +147,17 @@ class FakeHikeTrackerTest {
         }
 
     @Test
-    fun `ending mid-walk removes the buttons and stops`() =
+    fun `ending mid-walk shows the summary of what was walked and stops`() =
         runTest {
             val lines = mutableListOf<String>()
             val job = walk(lines)
+            advanceTimeBy(1_001) // the second of three points
 
             tracker.end()
             runCurrent()
 
-            assertEquals(listOf("title", "progress", "profile"), children(lines.last(), "root"))
+            assertEquals(listOf("summary", "profile"), children(lines.last(), "root"))
+            assertEquals("3.25 km", component(lines.last(), "summary").str("distance"))
             assertTrue(job.isCompleted)
         }
 
@@ -170,14 +172,31 @@ class FakeHikeTrackerTest {
             tracker.end()
             runCurrent()
 
-            assertEquals(listOf("title", "progress", "profile"), children(lines.last(), "root"))
+            assertEquals(listOf("summary", "profile"), children(lines.last(), "root"))
             assertTrue(job.isCompleted)
         }
 
     @Test
-    fun `the end of the route removes the buttons`() =
+    fun `the end of the route shows the summary of the whole hike`() =
         runTest {
-            assertEquals(listOf("title", "progress", "profile"), children(track()!!.toList().last(), "root"))
+            val summary = component(track()!!.toList().last(), "summary")
+            assertEquals("HikeSummary", summary.str("component"))
+            assertEquals("Leopoldsberg", summary.str("name"))
+            assertEquals("6.5 km", summary.str("distance"))
+        }
+
+    @Test
+    fun `ending on the last step shows the summary at once`() =
+        runTest {
+            val lines = mutableListOf<String>()
+            val job = walk(lines)
+            advanceTimeBy(2_001)
+
+            tracker.end()
+            runCurrent()
+
+            assertEquals("6.5 km", component(lines.last(), "summary").str("distance"))
+            assertTrue(job.isCompleted)
         }
 
     @Test
@@ -197,6 +216,7 @@ class FakeHikeTrackerTest {
             val lines = track("name" to name, "junctions" to listOf(name))!!.toList()
             assertEquals(name, value(lines[2]).str("name"))
             assertEquals(name, value(lines[3]).str("nextJunction"))
+            assertEquals(name, component(lines.last(), "summary").str("name"))
         }
 
     @Test

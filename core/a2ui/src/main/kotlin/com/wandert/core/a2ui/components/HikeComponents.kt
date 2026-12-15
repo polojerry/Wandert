@@ -12,6 +12,7 @@ import androidx.a2ui.model.schema.commontypes.A2uiDataBindingSchema
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.wandert.core.designsystem.component.elevationchart.AppElevationChart
+import com.wandert.core.designsystem.component.hikesummary.AppHikeSummary
 import com.wandert.core.designsystem.component.trailprogress.AppTrailProgress
 
 /**
@@ -104,6 +105,48 @@ internal object ElevationProfile : A2uiComponent {
             positionIndex = properties.bind(positionIndex)?.toInt(),
             km = properties.bind(km)?.toFloat(),
             caption = properties.bind(label).orEmpty(),
+            modifier = modifier,
+        )
+    }
+}
+
+/** "Hike done" card for a finished hike: the trail's name and what was walked. */
+internal object HikeSummary : A2uiComponent {
+    private val trailName = A2uiProperty.dynamicString(
+        "name",
+        description = "Name of the trail that was walked, for example \"Kahlenberg loop\".",
+    )
+    private val distance = A2uiProperty.dynamicString(
+        "distance",
+        description = "Distance walked, formatted with its unit, for example \"7.0 km\".",
+    )
+    private val time = A2uiProperty.dynamicString(
+        "time",
+        description = "Time taken, as hours and minutes, for example \"2:04 h\".",
+    )
+    private val ascent = A2uiProperty.dynamicString(
+        "ascent",
+        description = "Total ascent, formatted with its unit, for example \"+250 m\".",
+    )
+    private val highest = A2uiProperty.dynamicString(
+        "highest",
+        description = "Highest point reached, formatted with its unit, for example \"484 m\".",
+    )
+
+    override val name = "HikeSummary"
+    override val description =
+        "Summary of a finished hike: a check mark, \"Hike done\", the trail name and a grid of distance, time, " +
+            "ascent and highest point. Omitted values are left out."
+    override val properties = listOf(trailName, distance, time, ascent, highest)
+
+    @Composable
+    override fun A2uiComponentScope.Content(properties: A2uiComponentProperties, modifier: Modifier) {
+        AppHikeSummary(
+            name = properties.bind(trailName),
+            distance = properties.bind(distance),
+            time = properties.bind(time),
+            ascent = properties.bind(ascent),
+            highest = properties.bind(highest),
             modifier = modifier,
         )
     }

@@ -9,4 +9,9 @@
     <string name="elevation_chart_km">%1$s km</string>
     <string name="elevation_chart_description">%1$s elevation chart</string>
     <string name="elevation_chart_description_marker">%1$s elevation chart, marker at point %2$s of %3$s, %4$s</string>
+    <string name="hike_summary_title">Hike done</string>
+    <string name="hike_summary_distance">Distance</string>
+    <string name="hike_summary_time">Time</string>
+    <string name="hike_summary_ascent">Ascent</string>
+    <string name="hike_summary_highest">Highest point</string>
 </resources>

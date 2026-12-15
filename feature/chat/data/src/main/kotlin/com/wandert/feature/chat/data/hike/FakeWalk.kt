@@ -32,15 +32,15 @@ internal data class Trail(
 /** What the hiker's Pause and End hike buttons asked for. */
 internal enum class WalkState { Walking, Paused, Ended }
 
-/** Fake walking pace, used for the ETA. */
+/** Fake walking pace, used for the ETA and the summary's time. */
 private const val PACE_KMH = 4.0
 
 private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Stands in for GPS. Draws the [HIKE_SURFACE_ID] surface for [trail], then walks it one elevation point per second and
- * emits an `updateDataModel` on `/progress` for each step. Ended, or at the end of the route, the
- * buttons go and the flow completes.
+ * emits an `updateDataModel` on `/progress` for each step. Ended, or at the end of the route, the surface turns into
+ * the [summary] and the flow completes.
  *
  * @param trail The hike to walk, already checked.
  * @param state What the Pause and End hike buttons asked for; the walk holds while it is [WalkState.Paused].
@@ -59,10 +59,11 @@ internal fun fakeWalk(
         emit(trailData(trail))
 
         for (step in trail.points.indices) {
-            if (step > 0 && !nextStep(state)) break
+            if (step > 0 && !nextStep(state)) return@flow emit(summary(trail, step - 1))
             emit(walkStep(trail, step, now()))
         }
-        emit(removeControls())
+        nextStep(state) // A second on the last step, then the summary.
+        emit(summary(trail, trail.points.lastIndex))
     }
 
 /** Waits a full second of walking, and holds while paused. False once the hike is ended. */
@@ -181,18 +182,38 @@ private fun pauseLabel(text: String): String =
     """,
     )
 
-/** The hike screen once the walk is over: nothing is left to pause or end. */
-private fun removeControls(): String =
-    oneLine(
+/**
+ * The hike screen turned into "Hike done": a HikeSummary of what was walked, and the ElevationProfile,
+ * whose marker already stands at the last step.
+ *
+ * @param step The last step reached, an index into [Trail.points].
+ * @return The `updateComponents` that replaces the hike screen, as one line of JSON.
+ */
+internal fun summary(trail: Trail, step: Int): String {
+    val walked = trail.points.take(step + 1)
+    val km = trail.kmAt(step)
+    val minutes = (km / PACE_KMH * MINUTES_PER_HOUR).roundToInt()
+    val ascent = walked.zipWithNext { a, b -> maxOf(0, b - a) }.sum()
+
+    val time = "${minutes / MINUTES_PER_HOUR}:${(minutes % MINUTES_PER_HOUR).toString().padStart(2, '0')} h"
+
+    return oneLine(
         """
-    {"version": "v0.9.1", "updateComponents": {
-      "surfaceId": "$HIKE_SURFACE_ID",
-      "components": [
-        {"id": "root", "component": "Column", "children": ["title", "progress", "profile"], "align": "stretch"}
-      ]
-    }}
-    """,
+        {"version": "v0.9.1", "updateComponents": {
+          "surfaceId": "$HIKE_SURFACE_ID",
+          "components": [
+            {"id": "root", "component": "Column", "children": ["summary", "profile"], "align": "stretch"},
+            {"id": "summary", "component": "HikeSummary",
+             "name": ${quote(trail.name)},
+             "distance": "$km km",
+             "time": "$time",
+             "ascent": "+$ascent m",
+             "highest": "${walked.max()} m"}
+          ]
+        }}
+        """,
     )
+}
 
 /** The `/trail` data: the name for the title, the points and length for ElevationProfile. */
 private fun trailData(trail: Trail): String =

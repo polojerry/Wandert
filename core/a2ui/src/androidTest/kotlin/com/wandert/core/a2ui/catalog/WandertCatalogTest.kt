@@ -133,7 +133,43 @@ class WandertCatalogTest {
         val schema = wandertCatalogSchema(context)
         assertTrue(schema.contains("ElevationProfile"))
         assertTrue(schema.contains("TrailProgress"))
+        assertTrue(schema.contains("HikeSummary"))
     }
+
+    @Test
+    fun hikeSummary_showsItsStats() =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    A2uiComponentPayload(
+                        "root",
+                        "HikeSummary",
+                        mapOf(
+                            "name" to "Kahlenberg loop",
+                            "distance" to "7.0 km",
+                            "time" to "1:45 h",
+                            "ascent" to "+250 m",
+                            "highest" to "484 m",
+                        ),
+                    ),
+                ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+
+            listOf(
+                "Hike done",
+                "Kahlenberg loop",
+                "Distance",
+                "7.0 km",
+                "1:45 h",
+                "+250 m",
+                "Highest point",
+                "484 m",
+            ).forEach { onNodeWithText(it).assertIsDisplayed() }
+            assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
 
     @Test
     fun elevationProfile_dataUpdateMovesMarker() =

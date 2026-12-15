@@ -19,7 +19,7 @@ interface HikeTracker {
     /** Pauses the walk [track] last returned, or resumes it if it is paused. */
     fun togglePause()
 
-    /** Ends the walk [track] last returned: its surface stays, without the buttons. */
+    /** Ends the walk [track] last returned: its surface turns into a summary of what was walked. */
     fun end()
 }
 
