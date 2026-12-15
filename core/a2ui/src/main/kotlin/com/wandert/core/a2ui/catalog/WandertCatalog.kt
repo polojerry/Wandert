@@ -13,13 +13,16 @@ import androidx.compose.ui.layout.ContentScale
 import coil3.compose.SubcomposeAsyncImage
 import com.wandert.core.a2ui.components.BrandButton
 import com.wandert.core.a2ui.components.BrandCard
+import com.wandert.core.a2ui.components.ElevationProfile
+import com.wandert.core.a2ui.components.TrailProgress
 import com.wandert.core.designsystem.component.imageplaceholder.AppImagePlaceholder
 
 /** Our own catalog id. The agent sets it on every `createSurface`. */
 const val WANDERT_CATALOG_ID = "https://wandert.example/catalogs/wandert/v1/catalog.json"
 
 /**
- * The components the agent may use: the Basic Catalog's, with Button and Card in our brand.
+ * The components the agent may use: the Basic Catalog's (Button and Card in our brand), plus our own
+ * [ElevationProfile] and [TrailProgress].
  *
  * @param context Context for the Basic Catalog's functions, such as formatting dates.
  * @return The catalog under [WANDERT_CATALOG_ID].
@@ -35,7 +38,7 @@ fun wandertCatalog(context: Context): A2uiCatalog {
     )
     return A2uiCatalog(
         catalogId = WANDERT_CATALOG_ID,
-        components = basic.components,
+        components = basic.components + listOf(ElevationProfile, TrailProgress),
         functions = basic.functions,
         themeSchema = basic.themeSchema,
     )

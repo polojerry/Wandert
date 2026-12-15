@@ -6,6 +6,7 @@ import androidx.a2ui.model.protocol.A2uiComponentPayload
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -90,4 +91,98 @@ class WandertCatalogTest {
             onNodeWithText("Kahlenberg loop").assertIsDisplayed()
             assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
         }
+
+    @Test
+    fun schema_listsHikeComponents() {
+        val schema = wandertCatalogSchema(context)
+        assertTrue(schema.contains("ElevationProfile"))
+        assertTrue(schema.contains("TrailProgress"))
+    }
+
+    @Test
+    fun elevationProfile_dataUpdateMovesMarker() =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    A2uiComponentPayload(
+                        "root",
+                        "ElevationProfile",
+                        mapOf(
+                            "points" to path("/points"),
+                            "positionIndex" to path("/pos"),
+                            "km" to 6.5,
+                            "label" to "Leopoldsberg",
+                        ),
+                    ),
+                ),
+                initialData = mapOf(
+                    "points" to listOf(190, 220, 260, 310, 360, 410, 440, 420, 370, 300, 240, 200),
+                    "pos" to 3,
+                ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+
+            val atStart = "Leopoldsberg elevation chart, marker at point 4 of 12, 310 m"
+            onNodeWithContentDescription(atStart).assertIsDisplayed()
+            onNodeWithText("ElevationProfile").assertIsDisplayed()
+            onNodeWithText("0 km").assertIsDisplayed()
+            onNodeWithText("310 m").assertIsDisplayed()
+            onNodeWithText("6.5 km").assertIsDisplayed()
+
+            controller.updateData("/pos", 5)
+            controller.waitForIdle()
+
+            val moved = "Leopoldsberg elevation chart, marker at point 6 of 12, 410 m"
+            onNodeWithContentDescription(moved).assertIsDisplayed()
+            assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
+
+    @Test
+    fun trailProgress_showsUpdatedValues() =
+        runComposeUiTest {
+            val controller = A2uiTestController(
+                catalog = catalog,
+                initialComponents = listOf(
+                    A2uiComponentPayload(
+                        "root",
+                        "TrailProgress",
+                        mapOf(
+                            "kmDone" to path("/progress/kmDone"),
+                            "kmLeft" to path("/progress/kmLeft"),
+                            "eta" to path("/progress/eta"),
+                            "nextJunction" to path("/progress/nextJunction"),
+                        ),
+                    ),
+                ),
+                initialData = mapOf(
+                    "progress" to mapOf(
+                        "kmDone" to 0,
+                        "kmLeft" to 7,
+                        "eta" to "11:45",
+                        "nextJunction" to "Nussdorf gate",
+                    ),
+                ),
+            )
+            val surface = controller.start()
+            setContent { WandertTheme { A2uiTestSurface(surface) } }
+            onNodeWithText("→ Nussdorf gate").assertIsDisplayed()
+            onNodeWithText("TrailProgress").assertIsDisplayed()
+
+            controller.updateData(
+                "/progress",
+                mapOf("kmDone" to 2.9, "kmLeft" to 4.1, "eta" to "11:42", "nextJunction" to "Josefinenhütte"),
+            )
+            controller.waitForIdle()
+
+            onNodeWithText("2.9").assertIsDisplayed()
+            onNodeWithText("4.1").assertIsDisplayed()
+            onNodeWithText("11:42").assertIsDisplayed()
+            onNodeWithText("→ Josefinenhütte").assertIsDisplayed()
+            assertTrue(controller.outboundErrors.toString(), controller.outboundErrors.isEmpty())
+        }
+
+    private fun path(p: String) =
+        mapOf("path" to p)
 }
