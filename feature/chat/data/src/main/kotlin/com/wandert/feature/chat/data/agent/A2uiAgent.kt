@@ -122,7 +122,7 @@ class A2uiAgent(private val session: ChatSession, private val catalogId: String)
     private companion object {
         const val VERSION = "v0.9.1"
 
-        /** Where alpha02 reports a message it couldn't parse. The library's own constant is internal. */
+        /** Where alpha03 reports a message it couldn't parse. The library's own constant is internal. */
         const val GLOBAL_SURFACE_ID = "__global__"
         val SURFACE_ID = Regex("\"surfaceId\"\\s*:\\s*\"[^\"]*\"")
         val CATALOG_ID = Regex("\"catalogId\"\\s*:\\s*\"[^\"]*\"")

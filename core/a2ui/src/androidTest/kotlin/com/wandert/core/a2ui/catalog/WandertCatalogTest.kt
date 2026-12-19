@@ -3,7 +3,7 @@ package com.wandert.core.a2ui.catalog
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.a2ui.compose.runtime.A2uiMessageParser
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
+import androidx.a2ui.compose.runtime.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.testing.A2uiTestController
 import androidx.a2ui.compose.ui.testing.A2uiTestSurface
 import androidx.a2ui.model.processor.processInput

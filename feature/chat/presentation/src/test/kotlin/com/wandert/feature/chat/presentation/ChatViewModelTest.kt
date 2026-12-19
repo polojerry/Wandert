@@ -1,7 +1,7 @@
 package com.wandert.feature.chat.presentation
 
+import androidx.a2ui.compose.runtime.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.A2uiCatalog
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
 import androidx.a2ui.model.processor.A2uiMessageParser
 import androidx.a2ui.model.processor.A2uiMessageProcessor as Processor
 import androidx.a2ui.model.protocol.A2uiClientErrorMessage
