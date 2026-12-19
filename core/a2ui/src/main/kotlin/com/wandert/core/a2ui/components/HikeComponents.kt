@@ -60,7 +60,7 @@ internal object TrailProgress : A2uiComponent {
 
 /** Elevation chart of a route with the hiker's position marked on it. */
 internal object ElevationProfile : A2uiComponent {
-    // shortcut: alpha02 has no dynamic number list, so points is a custom dynamic property
+    // shortcut: alpha03 has no dynamic number list, so points is a custom dynamic property
     // (array of numbers or a path); switch once the library offers one.
     private val points = A2uiProperty.dynamicCustom(
         key = "points",

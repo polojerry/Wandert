@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Serializes an outbound message to its v0.9.1 wire JSON. alpha02 exposes no encoder,
+ * Serializes an outbound message to its v0.9.1 wire JSON. alpha03 exposes no encoder,
  * so the spec shape is built here as plain maps and turned into JSON once.
  *
  * @return One line of JSON: `{"version":"v0.9.1","action":{…}}` or `{"version":"v0.9.1","error":{…}}`.
@@ -22,7 +22,7 @@ fun A2uiClientToServerMessage.toWireJson(): String {
             put("name", type)
             put("surfaceId", surfaceId)
             put("sourceComponentId", componentId)
-            // The spec wants ISO 8601; alpha02 keeps epoch milliseconds.
+            // The spec wants ISO 8601; alpha03 keeps epoch milliseconds.
             put("timestamp", Instant.ofEpochMilli(timestamp).toString())
             put("context", context)
         }

@@ -40,7 +40,7 @@ The `{ }` button opens the wire log with every message in and out.
 
 A2UI is only the protocol. On Android, Google's
 [Jetpack A2UI](https://developer.android.com/develop/ui/compose/agentic) library (`androidx.a2ui`,
-`1.0.0-alpha02`, A2UI v0.9.1) parses the messages and draws them with Compose:
+`1.0.0-alpha03`, A2UI v0.9.1) parses the messages and draws them with Compose:
 
 | Part | What it does | Comes from |
 |---|---|---|
