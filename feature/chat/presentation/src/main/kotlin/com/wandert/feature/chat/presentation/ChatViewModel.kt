@@ -98,13 +98,12 @@ class ChatViewModel(
                     END_HIKE -> {
                         hikeTracker.end()
                     }
+                    START_HIKE -> {
+                        val walk = hikeTracker.track(event.context)
+                        if (walk != null) startWalk(walk) else forwardToAgent(event)
+                    }
                     else -> {
-                        val walk = if (event.type == START_HIKE) hikeTracker.track(event.context) else null
-                        if (walk != null) {
-                            startWalk(walk)
-                        } else {
-                            streamResponse(agent.sendAction(event.toWireJson()))
-                        }
+                        forwardToAgent(event)
                     }
                 }
             }
@@ -113,6 +112,10 @@ class ChatViewModel(
             }
         }
     }
+
+    /** Sends a tap the app doesn't handle itself to the agent. */
+    private fun forwardToAgent(event: A2uiClientEventMessage) =
+        streamResponse(agent.sendAction(event.toWireJson()))
 
     /** Stops the running walk, whose surface the new one replaces. A walk isn't a reply: no thinking. */
     private fun startWalk(walk: Flow<String>) {
